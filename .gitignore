@@ -1,0 +1,37 @@
+# Secrets and local env
+.env
+.env.*
+!.env.example
+
+# Dependencies and virtualenvs
+node_modules/
+.venv*/
+.venv-thumbnail/
+
+# macOS
+.DS_Store
+
+# Caches and media working copies
+.cache/
+.media/
+*.log
+*.tmp
+*.temp
+*.partial
+
+# Generated / private run artifacts
+video-agent/output/*
+!video-agent/output/.gitkeep
+video-agent/assets/video/*
+!video-agent/assets/video/.gitkeep
+video-agent/assets/audio/*
+!video-agent/assets/audio/.gitkeep
+video-agent/assets/images/generated/
+video-agent/assets/images/*/broll/
+video-agent/logs/runs/
+video-agent/logs/previews/
+video-agent/logs/topic-research/*
+!video-agent/logs/topic-research/README.md
+video-agent/remotion/*/out/
+video-agent/remotion/*/node_modules/
+video-agent/remotion/*/public/assets/video/

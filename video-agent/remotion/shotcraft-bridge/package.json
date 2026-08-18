@@ -1,0 +1,24 @@
+{
+  "name": "shotcraft-remotion-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "still:example": "remotion still src/index.ts ShotcraftBlurSlide out/blur-slide-example.png --frame=70 --props=props/blur-slide.example.json --concurrency=1",
+    "render:example": "remotion render src/index.ts ShotcraftBlurSlide ../../assets/video/shotcraft-bridge-smoke-test/shotcraft/shot-blur-slide.mp4 --props=props/blur-slide.example.json --codec=h264 --pixel-format=yuv420p --muted --concurrency=1",
+    "prepare:smoke-plan": "node scripts/write-smoke-plan.mjs",
+    "verify:example": "npm run prepare:smoke-plan && node ../../scripts/shotcraft-bridge.mjs verify --plan remotion/shotcraft-bridge/out/bridge-smoke-plan.rendered.json",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

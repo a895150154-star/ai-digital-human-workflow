@@ -1,0 +1,4 @@
+interface:
+  display_name: "实拍口播粗剪"
+  short_description: "按词级时间戳生成可审计、可恢复的实拍口播粗剪方案与质检记录"
+  default_prompt: "使用 $real-footage-editing 为这段已授权实拍口播生成粗剪策略、EDL 和切点质检记录。"

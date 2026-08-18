@@ -1,0 +1,28 @@
+export type CaptionCue = {from: number; to: number; text: string};
+
+export const CAPTIONS: CaptionCue[] = [
+  {from: 0, to: 74, text: 'DeepSeek 的代码 Agent\n可能真的要来了'},
+  {from: 74, to: 145, text: '最近网上流传出\nDeepSeek Harness 的公众号'},
+  {from: 145, to: 205, text: '还有内测邮件截图'},
+  {from: 205, to: 263, text: '头像是一只黑色小鲸鱼'},
+  {from: 263, to: 310, text: '但先说清楚'},
+  {from: 310, to: 430, text: '官网和官方 GitHub\n还没看到完整产品发布'},
+  {from: 430, to: 553, text: '目前只能当作内测线索\n不是正式官宣'},
+  {from: 553, to: 630, text: '为什么大家会盯着它？'},
+  {from: 630, to: 715, text: 'Claude Code 和 Codex\n能力确实强'},
+  {from: 715, to: 813, text: '账号、网络、支付和成本\n多少都有门槛'},
+  {from: 813, to: 905, text: 'DeepSeek 已在官方文档里\n展示了工具调用'},
+  {from: 905, to: 1010, text: '也给出了 Claude Code\nOpenCode 和 Pi 的接入方式'},
+  {from: 1010, to: 1110, text: '如果未来把模型、工具\n和任务执行做成自己的 Harness'},
+  {from: 1110, to: 1216, text: '再支持国内直连\n吸引力会很直接'},
+  {from: 1216, to: 1295, text: '它瞄准的不只是代码补全'},
+  {from: 1295, to: 1380, text: '你给它一个目标\n它要能读项目、拆任务'},
+  {from: 1380, to: 1479, text: '改代码、跑测试\n发现问题后继续修'},
+  {from: 1479, to: 1550, text: '个人开发者能拿它做项目'},
+  {from: 1550, to: 1615, text: '小团队能提高交付效率'},
+  {from: 1615, to: 1677, text: '企业更关心私有化和数据安全'},
+  {from: 1677, to: 1760, text: '现在产品还没正式发布'},
+  {from: 1760, to: 1845, text: '能力和价格\n都不能提前下结论'},
+  {from: 1845, to: 1934, text: '先别急着下结论\n但这只黑色小鲸鱼值得继续盯着'},
+  {from: 1934, to: 2024, text: '我是野菜人\n下期视频见，拜了个拜'},
+];

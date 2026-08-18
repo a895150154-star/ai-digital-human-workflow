@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "status": "pending-master-media",
+  "sourceMode": "digital-human-generated",
+  "masterMedia": {
+    "path": null,
+    "sha256": null,
+    "durationSeconds": null
+  },
+  "transcript": {
+    "path": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/script.md",
+    "sha256": null
+  },
+  "timeline": {
+    "width": 1920,
+    "height": 1080,
+    "frameRate": 30,
+    "durationSeconds": null,
+    "coverageToleranceSeconds": 0.08
+  },
+  "engine": "remotion",
+  "ownership": {
+    "masterTimeline": "remotion",
+    "narration": "remotion",
+    "captions": "remotion",
+    "musicAndMix": "remotion",
+    "complexInsertRenderer": "remotion"
+  },
+  "scenes": [],
+  "requiredSceneFields": [
+    "id",
+    "startSeconds",
+    "endSeconds",
+    "spokenText",
+    "semanticIntent",
+    "visualClaim",
+    "forbiddenMisread",
+    "renderer",
+    "avatar",
+    "captionSafeZone",
+    "occupiedRegion",
+    "transitionIntent",
+    "assetRefs"
+  ],
+  "sceneExample": {
+    "id": "scene-004",
+    "startSeconds": 18.4,
+    "endSeconds": 22.2,
+    "spokenText": "这不是简单的速度提升，而是工作方式发生了变化。",
+    "semanticIntent": "从效率工具转向工作方式改变。",
+    "visualClaim": "旧流程收束，新流程展开。",
+    "forbiddenMisread": "不能表现成任务已经完成或取得胜利。",
+    "renderer": "remotion-native",
+    "avatar": {
+      "visible": true,
+      "faceBBox": [0.12, 0.16, 0.26, 0.42],
+      "motionPurpose": "人物向左轻移，为右侧流程让出负空间。"
+    },
+    "captionSafeZone": [0.08, 0.78, 0.84, 0.14],
+    "occupiedRegion": [0.48, 0.16, 0.44, 0.5],
+    "transitionIntent": {
+      "entry": "承接人物停顿后进入。",
+      "exit": "观点稳定后切到证据画面。",
+      "handleFrames": 3
+    },
+    "assetRefs": []
+  }
+}

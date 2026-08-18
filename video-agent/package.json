@@ -1,0 +1,34 @@
+{
+  "name": "ai-video-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local, resumable AI video production workflow and quality gates",
+  "scripts": {
+    "lint": "node scripts/quality-gates.mjs lint",
+    "validate": "node scripts/quality-gates.mjs validate",
+    "validate:run": "node scripts/quality-gates.mjs validate-run",
+    "validate:delivery": "node scripts/quality-gates.mjs validate-delivery",
+    "validate:edit-plan": "node scripts/quality-gates.mjs validate-edit-plan",
+    "check:research-network": "node scripts/check-last30days-network.mjs",
+    "test:research-network": "node scripts/check-last30days-network.mjs --self-test",
+    "assets:doctor": "node scripts/visual-assets.mjs doctor",
+    "assets:search": "node scripts/visual-assets.mjs search",
+    "assets:fetch": "node scripts/visual-assets.mjs fetch",
+    "assets:validate": "node scripts/visual-assets.mjs validate",
+    "test:visual-assets": "node scripts/visual-assets.mjs self-test",
+    "shotcraft:doctor": "node scripts/shotcraft-bridge.mjs doctor",
+    "shotcraft:validate": "node scripts/shotcraft-bridge.mjs validate",
+    "shotcraft:resolve": "node scripts/shotcraft-bridge.mjs resolve",
+    "shotcraft:verify": "node scripts/shotcraft-bridge.mjs verify",
+    "rough-cut": "node scripts/rough-cut-from-edl.mjs",
+    "status": "node scripts/quality-gates.mjs status",
+    "inspect": "node scripts/quality-gates.mjs inspect",
+    "preview": "node scripts/quality-gates.mjs preview",
+    "semantic:preview": "node scripts/quality-gates.mjs semantic-preview",
+    "check:init": "npm run lint && npm run validate"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

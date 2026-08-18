@@ -1,0 +1,24 @@
+{
+  "name": "glm-5-3-cybersecurity-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "lint": "tsc --noEmit",
+    "still": "remotion still src/index.ts GLM53CybersecurityFinal preview-stills/representative.png --frame=2400 --concurrency=1",
+    "render:preview": "remotion render src/index.ts GLM53CybersecurityFinal out/preview.mp4 --codec=h264 --pixel-format=yuv420p --crf=30 --scale=0.5 --concurrency=2",
+    "render:final": "remotion render src/index.ts GLM53CybersecurityFinal out/glm-5-3-cybersecurity-final.mp4 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4 --timeout=120000",
+    "cover": "remotion still src/index.ts GLM53Cover out/cover-3x4.jpg --image-format=jpeg --jpeg-quality=95 --concurrency=1"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

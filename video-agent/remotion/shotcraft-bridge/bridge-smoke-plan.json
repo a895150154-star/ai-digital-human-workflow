@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "runId": "2026-08-10_shotcraft-bridge-smoke_v1",
+  "status": "prototype",
+  "configRef": "config/shotcraft-style.json",
+  "timingSource": "measured-master-audio",
+  "designTokensSource": "brand/visual-style.md",
+  "shots": [
+    {
+      "id": "shot-blur-slide",
+      "startSeconds": 11.4,
+      "endSeconds": 15.2,
+      "semanticFamily": "calm-title",
+      "semanticRole": "definition",
+      "renderer": "remotion-shotcraft",
+      "card": "blur-slide",
+      "style": "blur-slide",
+      "selectionReason": "烟雾测试需要用真实 Shotcraft Remotion demo 验证本地媒体回接",
+      "preservedPrinciple": "位移、模糊和透明度共用同一个进度，标题与副标题错峰重叠",
+      "adaptationNotes": "中文按语义分组并改用当前 v2 色板；只用于验证桥接，不作为推荐的生产渲染器选择",
+      "handoff": {
+        "status": "planned",
+        "outputPath": "assets/video/shotcraft-bridge-smoke-test/shotcraft/shot-blur-slide.mp4",
+        "audioOwner": "hyperframes",
+        "captionOwner": "hyperframes",
+        "hyperframesTrack": "shotcraftInserts"
+      }
+    }
+  ]
+}

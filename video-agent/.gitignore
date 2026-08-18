@@ -1,0 +1,27 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+
+# Runtime artifacts stay local unless deliberately promoted.
+assets/images/generated/
+assets/images/*/broll/
+assets/audio/generated/
+assets/video/*/
+!assets/video/.gitkeep
+output/*
+!output/.gitkeep
+hyperframes/build/
+hyperframes/shotcraft-bridge-smoke-test/assets/
+remotion/*/out/
+logs/runs/
+logs/previews/
+logs/topic-research/*
+!logs/topic-research/README.md
+
+# Temporary render and editor files.
+*.tmp
+*.temp
+*.partial
+*.log

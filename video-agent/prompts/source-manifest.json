@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "createdAt": "待填写",
+  "authorization": {
+    "owner": "待填写",
+    "scope": "待填写",
+    "evidence": "待填写"
+  },
+  "sources": [
+    {
+      "id": "source-001",
+      "path": "assets/video/<topic-slug>/source/source-001.mp4",
+      "sha256": "待填写",
+      "bytes": null,
+      "durationSec": null,
+      "format": "待填写",
+      "video": {
+        "codec": "待填写",
+        "width": null,
+        "height": null,
+        "frameRate": "待填写",
+        "rotation": 0,
+        "hdr": "待确认"
+      },
+      "audio": {
+        "codec": "待填写",
+        "sampleRate": null,
+        "channels": null
+      }
+    }
+  ]
+}

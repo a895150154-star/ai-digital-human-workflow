@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 3,
+  "runId": "待填写",
+  "runType": "production",
+  "engine": "remotion",
+  "timelineContractRef": "logs/runs/<run-id>/timeline-contract.json",
+  "masterMediaSha256": null,
+  "transcriptSha256": null,
+  "projectPath": "remotion/<run-id>",
+  "entryPath": "remotion/<run-id>/src/index.ts",
+  "compositionId": "Main",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "aspectRatio": "16:9"
+  },
+  "timeline": {
+    "targetDurationSeconds": null,
+    "actualDurationSeconds": null,
+    "tracks": {
+      "avatar": [],
+      "voice": [],
+      "music": [],
+      "subtitles": [],
+      "broll": [],
+      "images": [],
+      "graphics": [],
+      "shotcraft": [],
+      "transitions": []
+    }
+  },
+  "quality": {
+    "remotionCheck": "pending",
+    "hyperframesCheck": "skipped",
+    "previewRendered": "pending",
+    "projectLint": "pending",
+    "projectValidate": "pending",
+    "mediaInspect": "pending",
+    "previewFrames": "pending",
+    "semanticReview": "pending",
+    "manualPlaybackAt1x": "pending",
+    "userPreviewApproval": "pending"
+  },
+  "render": {
+    "previewPath": "logs/previews/<run-id>/preview.mp4",
+    "finalPath": "output/<run-id>/video.mp4",
+    "deliveryManifestPath": "output/<run-id>/delivery-manifest.json"
+  }
+}

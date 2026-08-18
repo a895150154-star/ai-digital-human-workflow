@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 3,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "runType": "production",
+  "sourceMode": "digital-human-generated",
+  "goal": "待填写",
+  "createdAt": "待填写",
+  "updatedAt": "待填写",
+  "duration": {
+    "targetSeconds": null,
+    "actualSeconds": null,
+    "deviationSeconds": null,
+    "approvalRequired": false,
+    "approvedAt": null,
+    "approvalScope": null
+  },
+  "generationPlan": {
+    "avatarUsagePolicyRef": "config/project.json#workflow.avatarUsagePolicy",
+    "avatarSelectionStatus": "pending-measured-audio",
+    "paidGenerationApproval": {
+      "status": "pending",
+      "estimatedCost": null,
+      "approvedAt": null,
+      "approvalScope": null
+    }
+  },
+  "branches": {
+    "realFootageEdit": {
+      "enabled": false,
+      "workspace": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/edit",
+      "sourceManifest": null,
+      "transcriptPath": null,
+      "editPlanPath": null,
+      "roughCutPath": null,
+      "cutQcReport": null,
+      "stages": {
+        "sourceImport": { "status": "skipped", "inputs": [], "outputs": [], "error": null },
+        "wordTranscription": {
+          "status": "skipped",
+          "provider": null,
+          "cacheHit": null,
+          "billingApproval": { "approvedAt": null, "approvalScope": null },
+          "inputs": [],
+          "outputs": [],
+          "error": null
+        },
+        "editStrategyApproval": { "status": "skipped", "approvedAt": null, "approvalScope": null, "inputs": [], "outputs": [], "error": null },
+        "roughCut": { "status": "skipped", "inputs": [], "outputs": [], "error": null },
+        "cutPointQc": { "status": "skipped", "repairRounds": 0, "inputs": [], "outputs": [], "error": null }
+      }
+    }
+  },
+  "stages": {
+    "goal": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "research": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "script": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "masterMedia": {
+      "status": "pending",
+      "inputs": ["script.md"],
+      "outputs": [],
+      "path": null,
+      "sha256": null,
+      "durationSeconds": null,
+      "error": null
+    },
+    "storyboard": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "timelineContract": {
+      "status": "pending",
+      "inputs": ["storyboard.md", "subtitles.md"],
+      "outputs": ["timeline-contract.json"],
+      "contractPath": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
+      "error": null
+    },
+    "avatarSegments": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "visualAssets": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "motionDesign": {
+      "status": "pending",
+      "inputs": ["timeline-contract.json", "config/shotcraft-style.json"],
+      "outputs": ["shotcraft-plan.json", "shotcraft-resolved.json"],
+      "error": null
+    },
+    "mediaGeneration": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "composition": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "qualityGates": {
+      "status": "pending",
+      "inputs": [],
+      "outputs": [],
+      "previewMedia": null,
+      "previewReport": null,
+      "checks": {
+        "remotionCheck": "pending",
+        "hyperframesCheck": "skipped",
+        "previewRendered": "pending",
+        "projectLint": "pending",
+        "projectValidate": "pending",
+        "mediaInspect": "pending",
+        "previewFrames": "pending",
+        "manualPlaybackAt1x": "pending"
+      },
+      "error": null
+    },
+    "semanticReview": {
+      "status": "pending",
+      "inputs": ["timeline-contract.json"],
+      "outputs": ["semantic-qc.json"],
+      "report": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/semantic-qc.json",
+      "checks": {
+        "sceneCoverage": "pending",
+        "semanticAlignment": "pending",
+        "forbiddenMisread": "pending",
+        "avatarOcclusion": "pending",
+        "captionSafeArea": "pending",
+        "bakedTextOcr": "pending",
+        "transitionContinuity": "pending",
+        "sourceAccuracy": "pending"
+      },
+      "error": null
+    },
+    "previewApproval": { "status": "pending", "inputs": [], "outputs": [], "approvedAt": null, "approvalScope": null, "error": null },
+    "finalRender": {
+      "status": "pending",
+      "inputs": [],
+      "outputs": [],
+      "finalPath": "output/YYYY-MM-DD_<topic-slug>_vN/video.mp4",
+      "checks": {
+        "mediaInspect": "pending",
+        "fullDecode": "pending",
+        "videoSpec": "pending",
+        "audioLoudness": "pending",
+        "contentHash": "pending"
+      },
+      "error": null
+    },
+    "deliveryPackaging": {
+      "status": "pending",
+      "inputs": ["output/YYYY-MM-DD_<topic-slug>_vN/video.mp4"],
+      "outputs": [
+        "output/YYYY-MM-DD_<topic-slug>_vN/cover-3x4.jpg",
+        "output/YYYY-MM-DD_<topic-slug>_vN/subtitles.srt",
+        "output/YYYY-MM-DD_<topic-slug>_vN/publish-copy.md",
+        "output/YYYY-MM-DD_<topic-slug>_vN/sources.md",
+        "output/YYYY-MM-DD_<topic-slug>_vN/asset-license-manifest.json",
+        "output/YYYY-MM-DD_<topic-slug>_vN/quality-report.md",
+        "output/YYYY-MM-DD_<topic-slug>_vN/delivery-manifest.json"
+      ],
+      "manifest": "output/YYYY-MM-DD_<topic-slug>_vN/delivery-manifest.json",
+      "error": null
+    },
+    "retrospective": { "status": "pending", "inputs": [], "outputs": [], "error": null }
+  }
+}

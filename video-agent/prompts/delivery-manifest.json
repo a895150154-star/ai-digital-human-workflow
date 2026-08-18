@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "status": "pending-final-render",
+  "finalVideo": {
+    "path": "output/YYYY-MM-DD_<topic-slug>_vN/video.mp4",
+    "sha256": null,
+    "durationSeconds": null,
+    "width": 1920,
+    "height": 1080,
+    "frameRate": 30,
+    "videoCodec": "h264",
+    "pixelFormat": "yuv420p",
+    "audioCodec": "aac",
+    "audioSampleRate": 48000
+  },
+  "artifacts": {
+    "cover": "output/YYYY-MM-DD_<topic-slug>_vN/cover-3x4.jpg",
+    "subtitles": "output/YYYY-MM-DD_<topic-slug>_vN/subtitles.srt",
+    "publishCopy": "output/YYYY-MM-DD_<topic-slug>_vN/publish-copy.md",
+    "sources": "output/YYYY-MM-DD_<topic-slug>_vN/sources.md",
+    "licenseManifest": "output/YYYY-MM-DD_<topic-slug>_vN/asset-license-manifest.json",
+    "qualityReport": "output/YYYY-MM-DD_<topic-slug>_vN/quality-report.md"
+  },
+  "checks": {
+    "finalMediaInspect": "pending",
+    "fullDecode": "pending",
+    "semanticQc": "pending",
+    "manualPlaybackAt1x": "pending",
+    "factsAndSources": "pending",
+    "rightsAndLicenses": "pending",
+    "costsFinalized": "pending",
+    "userPreviewApproval": "pending"
+  },
+  "unresolvedRisks": [],
+  "createdAt": null
+}

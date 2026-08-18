@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 3,
+  "projectSlug": "ai-video-agent",
+  "creator": "野菜人",
+  "defaults": {
+    "platform": "douyin",
+    "durationMode": "content-driven",
+    "durationSeconds": 120,
+    "durationRangeSeconds": {
+      "min": 60,
+      "max": 180
+    },
+    "aspectRatio": "16:9",
+    "resolution": "1920x1080",
+    "frameRate": 30,
+    "coverAspectRatio": "3:4",
+    "coverResolution": "1080x1440",
+    "language": "zh-CN",
+    "style": "真实素材驱动的横版专业口播；前沿、清晰、有思考，人物有呼吸感，手机端优先可读"
+  },
+  "naming": {
+    "runId": "YYYY-MM-DD_<topic-slug>_vN",
+    "finalVideo": "output/YYYY-MM-DD_<topic-slug>_vN/video.mp4",
+    "avatarSegment": "assets/video/<topic-slug>/<backend>/segment-NNN.mp4"
+  },
+  "runTypes": {
+    "allowed": [
+      "smoke-test",
+      "prototype",
+      "production"
+    ],
+    "default": "production",
+    "technicalLessonsFromTestsAllowed": true,
+    "brandUpdatesRequireConfirmedProduction": true
+  },
+  "inputModes": {
+    "allowed": [
+      "digital-human-generated",
+      "recorded-talking-head"
+    ],
+    "default": "digital-human-generated",
+    "recordedTalkingHeadSkill": "real-footage-editing"
+  },
+  "contentResearch": {
+    "recentDiscoverySkill": "last30days",
+    "saveDir": "logs/topic-research",
+    "defaultWindowDays": 30,
+    "defaultRegister": "creator",
+    "freeFirst": true,
+    "setupCompleteProcessFlag": true,
+    "browserCookiesDefault": false,
+    "requireTopicApprovalBeforeScript": true,
+    "requireFirstPartyVerificationBeforeScript": true
+  },
+  "workflow": {
+    "defaultDigitalHumanBackend": "fish-audio+heygen",
+    "fallbackDigitalHumanBackend": "jimeng",
+    "fallbackRequiresExplicitApproval": true,
+    "visualAssetsConfig": "config/media-sources.json",
+    "visualAssetsDefaultMode": "safe-auto",
+    "semanticMotion": {
+      "enabled": true,
+      "config": "config/shotcraft-style.json",
+      "plan": "logs/runs/<run-id>/shotcraft-plan.json",
+      "masterTimeline": "remotion",
+      "shotRenderer": "remotion",
+      "legacyArchive": "removed",
+      "selectionMode": "semantic-family-with-agent-judgment",
+      "requireMeasuredAudioTiming": true,
+      "requireResolvedRecipeEvidence": true,
+      "requireUnifiedMasterAudio": true,
+      "requireSilentInsertHandoff": false
+    },
+    "timelineContract": {
+      "template": "prompts/timeline-contract.json",
+      "runPath": "logs/runs/<run-id>/timeline-contract.json",
+      "sourceOfTruthAfterAudioLock": true,
+      "requireMasterMediaSha256": true,
+      "requireTranscriptSha256": true,
+      "requireContinuousSceneCoverage": true,
+      "requireSemanticIntent": true,
+      "requireForbiddenMisread": true,
+      "requireAvatarAndCaptionSafeZones": true
+    },
+    "avatarUsagePolicy": {
+      "strategy": "selective",
+      "decisionMode": "gpt-with-hard-limits",
+      "defaultSceneMode": "voiceover",
+      "allowZeroAvatarSegments": true,
+      "targetCoverageRatioMin": 0.22,
+      "targetCoverageRatio": 0.27,
+      "targetCoverageRatioMax": 0.3,
+      "maxAvatarSecondsPer60": 18,
+      "maxAvatarSegmentsPer60": 3,
+      "maxVisibleAppearancesPer60": 4,
+      "allowPaidSegmentReuseAroundMaterialInterruption": true,
+      "minSegmentSeconds": 4,
+      "maxSegmentSeconds": 8,
+      "preferredRoles": [
+        "hook",
+        "personal-reflection",
+        "key-transition",
+        "key-judgment",
+        "honest-caveat",
+        "conclusion",
+        "signoff"
+      ],
+      "requireMeasuredAudio": true,
+      "requireDecisionReason": true,
+      "requireAlternativeVisualForVoiceover": true,
+      "requireLocalPlaceholderPreview": true,
+      "requireUserApprovalBeforePaidGeneration": true
+    },
+    "qualityGates": [
+      "lint",
+      "validate",
+      "inspect",
+      "preview",
+      "semantic-qc",
+      "manual-playback"
+    ],
+    "semanticReview": {
+      "template": "prompts/semantic-qc.json",
+      "runPath": "logs/runs/<run-id>/semantic-qc.json",
+      "samplePolicy": "entry-mid-exit-per-scene",
+      "requirePreviewSha256": true,
+      "requireAvatarOcclusionCheck": true,
+      "requireCaptionSafeAreaCheck": true,
+      "requireBakedTextOcrForRemotion": true,
+      "requireTransitionContinuityCheck": true
+    },
+    "publishableDelivery": {
+      "template": "prompts/delivery-manifest.json",
+      "outputDirectory": "output/<run-id>",
+      "finalVideo": "output/<run-id>/video.mp4",
+      "requiredArtifacts": [
+        "video.mp4",
+        "subtitles.srt",
+        "sources.md",
+        "asset-license-manifest.json",
+        "quality-report.md",
+        "delivery-manifest.json"
+      ],
+      "optionalArtifacts": [
+        "cover-3x4.jpg",
+        "publish-copy.md"
+      ],
+      "optionalArtifactsPolicy": "封面与发布文案默认不生产；用户当次明确要求时才做，标题简介优先直接在对话中给出可复制文本。",
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "frameRate": 30,
+        "videoCodec": "h264",
+        "pixelFormat": "yuv420p",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "cover": {
+        "width": 1080,
+        "height": 1440,
+        "aspectRatio": "3:4"
+      }
+    },
+    "requireUserPreviewApprovalBeforeFinalRender": true,
+    "persistIntermediateArtifacts": true,
+    "resumeFromFirstIncompleteStage": true,
+    "runStateSourceOfTruth": "logs/runs/<run-id>/state.json",
+    "durationDeviationApprovalThresholdSeconds": 5,
+    "technicalLessonsMayBePromotedBeforeRetrospective": true,
+    "recordedTalkingHeadEditDirectory": "logs/runs/<run-id>/edit",
+    "recordedTalkingHeadRequiresStrategyApproval": true
+  }
+}

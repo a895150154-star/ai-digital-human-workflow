@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Video Agent Prompts"
+  short_description: "Initialize and run end-to-end AI video production"
+  default_prompt: "Use $ai-video-agent-prompts to initialize an AI video production project or produce a complete video from my topic."

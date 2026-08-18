@@ -1,0 +1,33 @@
+{
+  "name": "singflow-let-it-be-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "lint": "tsc --noEmit",
+    "still": "remotion still src/index.ts SingflowLetItBe preview-stills/frame.png --frame=1200 --scale=0.25 --concurrency=1",
+    "render:preview": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v2": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v2-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v3": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v3-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v4": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v4-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v5": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v5-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v6": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v6-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:preview:v7": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-preview-v7-original-opening-480p.mp4 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4",
+    "render:hook:v9": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-hook-v9-6s-1080p.mp4 --frames=0-179 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4",
+    "render:hook:v10:lipsync": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-hook-v10-lipsync-6s-1080p.mp4 --frames=0-179 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4",
+    "render:final:v10:lipsync": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-final-v10-lipsync-1080p.mp4 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4",
+    "render:final:v11:input": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-final-v11-input-1080p.mp4 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4",
+    "render:preview:input-v1": "remotion render src/index.ts SingflowLetItBe out/singflow-let-it-be-input-v1-review-480p.mp4 --frames=880-1480 --codec=h264 --pixel-format=yuv420p --crf=25 --scale=0.25 --concurrency=4"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

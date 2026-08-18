@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 1,
+  "jimeng": {
+    "role": "explicit-fallback-digital-human",
+    "enabled": true,
+    "access": "existing-browser-session",
+    "mode": "basic",
+    "maxCharactersPerSegment": 120,
+    "characterAsset": "authorized-reference-video-9s-vertical",
+    "voice": "我的音色",
+    "requiresPaidActionApproval": true,
+    "allowSilentFailover": false
+  },
+  "fishAudio": {
+    "role": "primary-authorized-voice",
+    "enabled": true,
+    "status": "requires-local-env",
+    "speed": 1.0,
+    "voiceId": "",
+    "model": "s2.1-pro-free",
+    "pricing": "verify-api-and-signed-in-web-quotas-independently-before-each-run",
+    "emotionDirection": "short-semantic-inline-tags-with-asr-rejection-qc",
+    "masterAudioPolicy": "one-unified-master-for-full-timeline",
+    "requiresExplicitApproval": true,
+    "allowSilentFailover": false
+  },
+  "heygen": {
+    "role": "primary-external-audio-avatar-and-lip-sync",
+    "enabled": true,
+    "status": "requires-local-env",
+    "avatarId": "",
+    "avatarName": "YOUR_HEYGEN_AVATAR_NAME",
+    "engine": "avatar-iii",
+    "resolution": "1080p",
+    "apiEndpoint": "https://api.heygen.com/v2/video/generate",
+    "billing": {
+      "mode": "api-pay-as-you-go",
+      "rateUsdPerGeneratedMinute": 1,
+      "chargedByActualGeneratedSeconds": true,
+      "checkedAt": "2026-08-09T02:40:00-04:00",
+      "walletStatus": "check-before-each-paid-run"
+    },
+    "uploadMimeType": "audio/x-wav",
+    "workingCopyPolicy": "preserve-original-and-create-muted-browser-compatible-cfr-copy-when-needed",
+    "voiceSource": "external-audio-only",
+    "requiresExplicitApproval": true,
+    "allowBuiltInVoiceReplacement": false,
+    "allowSilentFailover": false
+  },
+  "visualAssets": {
+    "role": "safe-automatic-stock-and-evidence-media-pipeline",
+    "enabled": true,
+    "status": "verified-ready",
+    "config": "config/media-sources.json",
+    "command": "node scripts/visual-assets.mjs",
+    "mode": "safe-auto",
+    "freeFirst": true,
+    "providers": [
+      "local-cache",
+      "official",
+      "pexels",
+      "pixabay",
+      "openverse"
+    ],
+    "verifiedProviders": [
+      "pexels-photos",
+      "pexels-videos",
+      "pixabay-photos",
+      "pixabay-videos"
+    ],
+    "allowArbitraryWebImages": false,
+    "unknownLicensePolicy": "reject",
+    "requiresUserPreviewApproval": true,
+    "allowSilentFailover": false
+  },
+  "hyperframes": {
+    "role": "removed-local-composition-archive",
+    "enabled": false,
+    "status": "removed",
+    "newWorkAllowed": false,
+    "plugin": "hyperframes@openai-curated-remote",
+    "cliVersion": "0.7.104",
+    "previousVerifiedCliVersion": "0.7.103",
+    "independentFromHeyGen": true
+  },
+  "videoShotcraft": {
+    "role": "semantic-shot-recipe-and-remotion-component-library",
+    "enabled": true,
+    "status": "verified-ready",
+    "skillName": "video-shotcraft",
+    "catalog": "gallery/api/library.json",
+    "catalogRevision": "bdd94be16d60fa8f",
+    "verifiedCardCount": 152,
+    "verifiedStyleCount": 209,
+    "config": "config/shotcraft-style.json",
+    "command": "npm run shotcraft:doctor",
+    "masterTimeline": false,
+    "allowSilentFailover": false
+  },
+  "remotion": {
+    "role": "master-timeline-composition-preview-and-render",
+    "enabled": true,
+    "status": "verified-ready",
+    "project": "remotion/<run-id>",
+    "legacyInsertBridge": "remotion/shotcraft-bridge",
+    "version": "4.0.484",
+    "verifiedAt": "2026-08-15T10:50:00-04:00",
+    "verifiedComposition": "ShotcraftBlurSlide",
+    "output": "output/<run-id>/video.mp4",
+    "ownsNarrationOrCaptions": true,
+    "allowFullTimelineReplacement": true,
+    "allowSilentFailover": false
+  },
+  "ffmpeg": {
+    "role": "transcode-trim-probe-frames-audio",
+    "enabled": true,
+    "command": "ffmpeg",
+    "probeCommand": "ffprobe"
+  },
+  "localEdlRunner": {
+    "role": "approved-edl-to-rough-cut",
+    "enabled": true,
+    "command": "npm run rough-cut --",
+    "requiresApprovedStrategy": true,
+    "preservesSource": true,
+    "allowOverwrite": false
+  },
+  "videoUse": {
+    "role": "optional-conversational-real-footage-editing-engine",
+    "enabled": false,
+    "status": "not-installed",
+    "command": "待配置",
+    "requiresExplicitApproval": true,
+    "allowSilentFailover": false,
+    "note": "该实拍编辑引擎仍未安装；video-shotcraft 已作为语义镜头库安装，但不是 Video Use 可执行程序"
+  },
+  "elevenLabsScribe": {
+    "role": "optional-paid-word-level-transcription-only",
+    "enabled": false,
+    "status": "not-configured",
+    "apiKeyEnv": "ELEVENLABS_API_KEY",
+    "model": "待填写",
+    "cacheBySourceHash": true,
+    "requiresExplicitApprovalForUncachedSource": true,
+    "allowTts": false,
+    "allowSilentFailover": false
+  }
+}

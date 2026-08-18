@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 2,
+  "runId": "待填写",
+  "sourceScript": "logs/runs/<run-id>/script.md",
+  "backend": "fish-audio+heygen",
+  "avatarIdRef": "config/services.json#heygen.avatarId",
+  "avatarNameRef": "config/services.json#heygen.avatarName",
+  "voiceSource": "external-fish-audio-master",
+  "engineRef": "config/services.json#heygen.engine",
+  "uploadMimeTypeRef": "config/services.json#heygen.uploadMimeType",
+  "avatarUsagePolicyRef": "config/project.json#workflow.avatarUsagePolicy",
+  "selection": {
+    "status": "pending-measured-audio",
+    "measuredAudioSeconds": null,
+    "selectedAvatarSeconds": null,
+    "coverageRatio": null,
+    "segmentCount": 0,
+    "visibleAppearanceCount": 0,
+    "targetCoverageRatioMin": 0.22,
+    "targetCoverageRatioMax": 0.3,
+    "estimatedCost": {
+      "currency": "USD",
+      "amount": null,
+      "rateBasis": null
+    },
+    "policyStatus": "pending",
+    "policyOverrideApproval": {
+      "approvedAt": null,
+      "approvalScope": null
+    },
+    "localPlaceholderPreview": {
+      "status": "pending",
+      "path": null,
+      "reviewedAt": null
+    }
+  },
+  "paidGenerationApproval": {
+    "status": "pending",
+    "estimatedCost": null,
+    "approvedAt": null,
+    "approvalScope": null
+  },
+  "requiredSegmentFields": [
+    "id",
+    "role",
+    "scriptText",
+    "decisionReason",
+    "startSeconds",
+    "endSeconds",
+    "durationSeconds",
+    "audioPath",
+    "status",
+    "outputPath"
+  ],
+  "segments": []
+}

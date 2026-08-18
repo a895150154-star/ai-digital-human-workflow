@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "createdAt": "待填写",
+  "strategyApproval": {
+    "approvedAt": "待填写",
+    "approvalScope": "待填写"
+  },
+  "source": {
+    "id": "source-001",
+    "path": "assets/video/<topic-slug>/source/source-001.mp4",
+    "sha256": "待填写",
+    "durationSec": null,
+    "transcriptPath": "logs/runs/<run-id>/edit/transcript.words.json"
+  },
+  "settings": {
+    "autoDeleteConfidenceThreshold": 0.85,
+    "boundaryMarginMs": 80,
+    "audioFadeMs": 30,
+    "allowSpeedChange": false,
+    "maxAutomaticRepairRounds": 3
+  },
+  "intervals": []
+}

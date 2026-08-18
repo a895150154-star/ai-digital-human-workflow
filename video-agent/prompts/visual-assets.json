@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "sourceStoryboard": "logs/runs/<run-id>/storyboard.md",
+  "sourceConfig": "config/media-sources.json",
+  "status": "pending-storyboard",
+  "mode": "safe-auto",
+  "summary": {
+    "sceneCount": 0,
+    "selectedAssetCount": 0,
+    "fallbackCount": 0,
+    "reviewRequiredCount": 0
+  },
+  "searchReport": {
+    "searchedAt": null,
+    "providersAttempted": [],
+    "providersSkipped": [],
+    "errors": []
+  },
+  "requiredSceneFields": [
+    "id",
+    "startSeconds",
+    "endSeconds",
+    "narration",
+    "presentationMode",
+    "visualType",
+    "decisionReason",
+    "searchQueryEn",
+    "searchQueryZh",
+    "sourcePriority",
+    "motionPreset",
+    "fallback",
+    "candidates",
+    "selectedCandidateId",
+    "localAssetPath",
+    "status"
+  ],
+  "scenes": []
+}

@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 2,
+  "status": "production-contract",
+  "purpose": "Use video-shotcraft as a semantic motion vocabulary while Remotion remains the master timeline.",
+  "library": {
+    "skillName": "video-shotcraft",
+    "homeEnv": "VIDEO_SHOTCRAFT_HOME",
+    "defaultCodexSkillPath": "~/.codex/skills/video-shotcraft",
+    "catalog": "gallery/api/library.json",
+    "minimumCardCount": 152
+  },
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "ownership": {
+    "masterTimeline": "remotion",
+    "narration": "remotion",
+    "captions": "remotion",
+    "musicAndMix": "remotion",
+    "shotcraftRecipeSelection": "agent",
+    "complexInsertRenderer": "remotion",
+    "finalRender": "remotion"
+  },
+  "rendererPolicy": {
+    "default": "remotion-native",
+    "remotionNativeWhen": [
+      "typography, presenter/media interaction, or a transition that must stay editable on the Remotion timeline",
+      "the Shotcraft card can be expressed with copied demo timing without a separate rendered insert"
+    ],
+    "remotionShotcraftWhen": [
+      "the exact Shotcraft demo contains calibrated multi-element physics, 3D camera work, per-frame React state, or data motion",
+      "the shot is implemented in-composition from the copied demo rather than approximated in another runtime"
+    ],
+    "forbidden": [
+      "creating a new HyperFrames project for new work",
+      "approximating a Shotcraft card in GSAP/HTML instead of copying the calibrated demo",
+      "baking ordinary captions into avatar plates",
+      "letting avatar clips own an independent narration track",
+      "using a Shotcraft card only because it is visually impressive",
+      "treating video-shotcraft as the Video Use real-footage editing engine"
+    ]
+  },
+  "styleEnvelope": {
+    "character": ["editorial", "technical", "clear", "restrained-energy"],
+    "energyAxis": 0.48,
+    "toneAxis": 0.32,
+    "motionShape": "build-breathe-resolve",
+    "accentLimit": 1,
+    "minimumFinalHoldFrames": 15,
+    "heroMechanicsPer60SecondsMax": 2,
+    "remotionInsertCoverageRatioMax": 1,
+    "maxConsecutiveRemotionInserts": 8,
+    "defaultAudioPolicy": "unified-master"
+  },
+  "semanticFamilies": [
+    {
+      "id": "calm-title",
+      "roles": ["chapter", "definition", "setup", "breathing-space"],
+      "preferredRenderer": "remotion-native",
+      "cards": ["blur-slide", "paper-title-card", "marker-underline-title"]
+    },
+    {
+      "id": "semantic-emphasis",
+      "roles": ["turning-point", "single-conclusion", "keyword", "reframe"],
+      "preferredRenderer": "remotion-native",
+      "cards": ["title-demote-to-label", "word-relay-geometry", "type-rhythm-sync"]
+    },
+    {
+      "id": "comparison-proof",
+      "roles": ["before-after", "contrast", "claim-versus-evidence"],
+      "preferredRenderer": "remotion-shotcraft",
+      "cards": ["before-after-slider-scrub", "chart-live-moves", "word-relay-filmstrip"]
+    },
+    {
+      "id": "mechanism-flow",
+      "roles": ["process", "causal-chain", "multi-source", "agent-work"],
+      "preferredRenderer": "remotion-shotcraft",
+      "cards": ["bezier-source-converge-merge", "timeline-travel", "ai-stream-response"]
+    },
+    {
+      "id": "emotional-camera",
+      "roles": ["doubt", "pressure", "isolation", "resolution"],
+      "preferredRenderer": "remotion-shotcraft",
+      "cards": ["tension-camera-moves"]
+    }
+  ],
+  "diversityRules": {
+    "sameCardAsHeroMaxPerVideo": 1,
+    "sameStyleConsecutive": false,
+    "sameCategoryConsecutiveMax": 2,
+    "requireSelectionReason": true,
+    "requirePreservedPrinciple": true,
+    "requireAdaptationNotes": true,
+    "allowCuratedCardOverride": true,
+    "overrideRequiresReason": true
+  },
+  "handoff": {
+    "defaultContainer": "in-composition",
+    "defaultVideoCodec": "h264",
+    "defaultPixelFormat": "yuv420p",
+    "transparentOverlayContainer": "webm",
+    "transparentOverlayCodec": "vp9",
+    "audioStreamsAllowed": true,
+    "outputPattern": "remotion/<run-id>/src/shots/<shot-id>.tsx",
+    "legacyInsertPattern": "assets/video/<topic-slug>/shotcraft/<shot-id>.mp4",
+    "hyperframesMaterializedPattern": "hyperframes/<run-id>/assets/shotcraft/<shot-id>.mp4",
+    "hyperframesTrack": "shotcraftInserts",
+    "requireSourceSha256": true,
+    "requireMaterializedSha256": true,
+    "requireMatchingHashes": true,
+    "requireNoBakedCaptions": true,
+    "requireTimelineContractBinding": true,
+    "minimumTransitionHandleFrames": 3
+  }
+}

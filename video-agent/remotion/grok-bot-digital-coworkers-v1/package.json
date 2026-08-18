@@ -1,0 +1,24 @@
+{
+  "name": "grok-bot-digital-coworkers-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "lint": "tsc --noEmit",
+    "still": "remotion still src/index.ts GrokBotDigitalCoworkers preview-stills/representative.png --frame=2650 --concurrency=1",
+    "render:preview": "remotion render src/index.ts GrokBotDigitalCoworkers out/preview-low.mp4 --codec=h264 --pixel-format=yuv420p --crf=34 --scale=0.33 --concurrency=2",
+    "render:final": "remotion render src/index.ts GrokBotDigitalCoworkers out/grok-bot-digital-coworkers-final.mp4 --codec=h264 --pixel-format=yuv420p --crf=18 --concurrency=4 --timeout=120000"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}
+

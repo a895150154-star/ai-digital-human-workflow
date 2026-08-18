@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "mode": "safe-auto",
+  "freeFirst": true,
+  "allowArbitraryWebImages": false,
+  "requireLocalFreeze": true,
+  "requireSourcePage": true,
+  "requireLicenseMetadata": true,
+  "unknownLicensePolicy": "reject",
+  "reviewRequiredBehavior": "prefer-safe-fallback",
+  "search": {
+    "maxCandidatesPerProvider": 3,
+    "maxTotalCandidatesPerScene": 9,
+    "timeoutMs": 12000,
+    "queryLanguageOrder": ["en", "zh-CN"],
+    "safeSearch": true
+  },
+  "selection": {
+    "mode": "automatic-with-guardrails",
+    "minimumScore": 55,
+    "preferredAspectRatio": "16:9",
+    "minimumWidth": 1280,
+    "minimumHeight": 720,
+    "weights": {
+      "providerTrust": 0.25,
+      "licenseConfidence": 0.25,
+      "aspectFit": 0.2,
+      "resolution": 0.15,
+      "providerRank": 0.15
+    }
+  },
+  "providers": [
+    {
+      "id": "local-cache",
+      "kind": "local",
+      "enabled": true,
+      "priority": 100,
+      "supports": ["image", "video"],
+      "automaticSelectionAllowed": true,
+      "rightsReview": "manifest-required"
+    },
+    {
+      "id": "official",
+      "kind": "agent-browser-capture",
+      "enabled": true,
+      "priority": 95,
+      "supports": ["image", "screenshot", "video"],
+      "automaticSelectionAllowed": false,
+      "rightsReview": "required",
+      "note": "只允许从 research.md 已核验的第一方页面采集，并保留页面 URL、采集时间与使用依据。"
+    },
+    {
+      "id": "pexels",
+      "kind": "api",
+      "enabled": true,
+      "priority": 90,
+      "apiKeyEnv": "PEXELS_API_KEY",
+      "supports": ["image", "video"],
+      "automaticSelectionAllowed": true,
+      "license": "Pexels License",
+      "licenseUrl": "https://www.pexels.com/license/"
+    },
+    {
+      "id": "pixabay",
+      "kind": "api",
+      "enabled": true,
+      "priority": 80,
+      "apiKeyEnv": "PIXABAY_API_KEY",
+      "supports": ["image", "video"],
+      "automaticSelectionAllowed": true,
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/"
+    },
+    {
+      "id": "openverse",
+      "kind": "api",
+      "enabled": true,
+      "priority": 70,
+      "apiKeyEnv": null,
+      "supports": ["image"],
+      "automaticSelectionAllowed": false,
+      "rightsReview": "required",
+      "note": "Openverse 返回的许可证元数据必须逐项复核后才能进入自动下载。"
+    }
+  ],
+  "fallbacks": [
+    {
+      "id": "remotion-graphic",
+      "enabled": true,
+      "automatic": true,
+      "cost": "free"
+    },
+    {
+      "id": "hyperframes-graphic",
+      "enabled": true,
+      "automatic": true,
+      "cost": "free",
+      "legacy": true
+    },
+    {
+      "id": "generated-image",
+      "enabled": true,
+      "automatic": false,
+      "requiresExplicitApproval": true
+    }
+  ],
+  "cache": {
+    "reuseBySourceUrl": true,
+    "sha256": true,
+    "allowOverwrite": false,
+    "partialSuffix": ".partial"
+  }
+}

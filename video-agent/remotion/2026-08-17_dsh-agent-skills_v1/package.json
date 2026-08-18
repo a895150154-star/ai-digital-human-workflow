@@ -1,0 +1,25 @@
+{
+  "name": "dsh-agent-skills-v1",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "lint": "tsc --noEmit",
+    "still": "remotion still src/index.ts DshAgentSkills preview-stills/qa.png --frame=2400 --concurrency=1",
+    "render:preview": "remotion render src/index.ts DshAgentSkills out/preview-low.mp4 --codec=h264 --color-space=bt709 --pixel-format=yuv420p --crf=32 --scale=0.4 --concurrency=3 --timeout=240000",
+    "render:review": "remotion render src/index.ts DshAgentSkills out/review-720p.mp4 --codec=h264 --color-space=bt709 --pixel-format=yuv420p --crf=23 --scale=0.67 --concurrency=3 --timeout=240000",
+    "render:final": "remotion render src/index.ts DshAgentSkills out/final-1080p.mp4 --codec=h264 --color-space=bt709 --pixel-format=yuv420p --crf=18 --concurrency=3 --timeout=240000",
+    "render:final-no-bgm": "remotion render src/index.ts DshAgentSkillsNoBgm out/final-1080p-no-bgm.mp4 --codec=h264 --color-space=bt709 --pixel-format=yuv420p --crf=18 --concurrency=3 --timeout=240000"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.484",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "remotion": "4.0.484"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.17",
+    "typescript": "6.0.3"
+  }
+}

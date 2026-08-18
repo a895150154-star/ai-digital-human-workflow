@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "status": "pending-preview",
+  "timelineContractRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
+  "preview": {
+    "path": null,
+    "sha256": null,
+    "durationSeconds": null
+  },
+  "checks": {
+    "sceneCoverage": "pending",
+    "semanticAlignment": "pending",
+    "forbiddenMisread": "pending",
+    "avatarOcclusion": "pending",
+    "captionSafeArea": "pending",
+    "bakedTextOcr": "pending",
+    "transitionContinuity": "pending",
+    "sourceAccuracy": "pending"
+  },
+  "shots": [],
+  "requiredShotFields": [
+    "sceneId",
+    "sampleTimestamps",
+    "sampleFrames",
+    "semanticAlignment",
+    "forbiddenMisread",
+    "avatarOcclusion",
+    "captionSafeArea",
+    "bakedTextOcr",
+    "transitionContinuity",
+    "sourceAccuracy",
+    "notes"
+  ],
+  "unresolvedIssues": [],
+  "reviewedAt": null,
+  "reviewer": null
+}
