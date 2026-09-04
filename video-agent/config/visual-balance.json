@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "defaultPreset": "evidence-led-commentary",
+  "attachmentPolicy": {
+    "allowedDispositions": ["must-use", "preferred", "reference-only", "exclude"],
+    "requireEveryAttachmentDisposition": true,
+    "mustUseRequiresTimelineUsage": true,
+    "preferredSkipRequiresReason": true,
+    "referenceOnlyAndExcludedMustNotAppear": true
+  },
+  "presets": {
+    "evidence-led-commentary": {
+      "description": "适用于 AI、科技、产品和商业观点口播；真实证据、授权素材、人物和程序化动效共同承担画面。",
+      "softTargetRatios": {
+        "avatar": {"min": 0.2, "max": 0.3},
+        "userOrOfficialEvidence": {"min": 0.2, "max": 0.3},
+        "licensedBrollOrImages": {"min": 0.15, "max": 0.25},
+        "remotionSemanticGraphics": {"min": 0.25, "max": 0.4}
+      },
+      "hardMinimums": {
+        "realMaterialCoverageRatio": 0.3,
+        "materialNodesPer60Seconds": 3,
+        "distinctMaterialFilesPer60Seconds": 2,
+        "semanticReviewScore": 70,
+        "queryVariantsPerRequiredScene": 2
+      },
+      "maximums": {
+        "continuousRemotionSeconds": 15,
+        "searchAttemptsPerScene": 3,
+        "reuseCountPerMaterialWithoutReason": 2
+      },
+      "rolesRequiringRealMaterial": ["fact-evidence", "real-operation"],
+      "rolesAllowedLongRemotionWithReason": ["data-explanation", "process-explanation", "transition-rhythm"],
+      "belowMinimumPolicy": "block-until-user-approved-override"
+    }
+  }
+}

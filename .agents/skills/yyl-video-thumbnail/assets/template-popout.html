@@ -20,9 +20,10 @@
 html,body{width:100%;height:100%;overflow:hidden;background:#05070C}
 .stage{position:relative;width:100%;height:100%;overflow:hidden;container-type:size;font-family:var(--font-zh)}
 
-/* ---------- z0 底层：原图，压暗 + 降饱和（保留环境元素，但退后） ---------- */
+/* ---------- z0 底层：主题背景或同源原图，压暗退后 ---------- */
 .bg-photo{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;
   filter:brightness(.66) saturate(.95) contrast(1.02);}
+.topic-bg .bg-photo{filter:brightness(.74) saturate(.95) contrast(1.04);}
 .bg-grad{position:absolute;inset:0;z-index:0;
   background:radial-gradient(120% 90% at 80% 12%,rgba(99,102,241,.28),transparent 55%),
              linear-gradient(160deg,#0E1A2E,#070A12 72%);}
@@ -55,6 +56,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05070C}
     drop-shadow(2px 0 0 rgba(255,255,255,.5)) drop-shadow(-2px 0 0 rgba(255,255,255,.5))
     drop-shadow(0 2px 0 rgba(255,255,255,.5)) drop-shadow(0 -2px 0 rgba(255,255,255,.5))
     drop-shadow(0 22px 34px rgba(0,0,0,.5));}
+.topic-bg .person.topic-person{inset:auto;top:auto;width:auto;max-width:none;object-fit:contain;}
+.topic-bg .person.anchor-left{left:4cqw;right:auto;transform:none;}
+.topic-bg .person.anchor-center{left:50%;right:auto;transform:translateX(-50%);}
+.topic-bg .person.anchor-right{left:auto;right:0;transform:none;}
 .grade-mono .person{filter:grayscale(1) contrast(1.08)
     drop-shadow(2px 0 0 rgba(255,255,255,.6)) drop-shadow(-2px 0 0 rgba(255,255,255,.6))
     drop-shadow(0 2px 0 rgba(255,255,255,.6)) drop-shadow(0 -2px 0 rgba(255,255,255,.6))
@@ -91,11 +96,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#05070C}
 .ratio-4x3 .title{font-size:10.5cqh}
 .ratio-4x3 .subtitle{font-size:3cqh}
 
-/* 3:4：横图来源(.src-wide)用上方标题带 + 下方照片带，避免裁竖图放大撞脸；竖图来源全铺 */
+/* 3:4：同源旧模式的横图使用上字下图带；主题背景模式始终全铺并独立摆人物 */
 .src-wide.ratio-3x4 .bg-photo,.src-wide.ratio-3x4 .person{top:auto;bottom:0;height:76%}
+.topic-bg.src-wide.ratio-3x4 .bg-photo{inset:0;height:100%}
+.topic-bg.src-wide.ratio-3x4 .person{top:auto;height:var(--person-height)}
 .src-wide.ratio-3x4 .bg-veil{background:
   linear-gradient(180deg,#05070C 0%,#05070C 20%,rgba(5,7,12,.2) 36%,transparent 46%),
   linear-gradient(0deg,rgba(5,7,12,.4),transparent 30%);}
+.topic-bg.ratio-3x4 .bg-veil{background:
+  linear-gradient(180deg,rgba(5,7,12,.78) 0%,rgba(5,7,12,.42) 30%,rgba(5,7,12,.08) 55%,rgba(5,7,12,.3) 100%),
+  linear-gradient(90deg,rgba(5,7,12,.38),transparent 62%);}
 .ratio-3x4 .copy{left:6cqw;right:6cqw;top:4.5cqh;gap:1.6cqh;align-items:flex-start;width:auto}
 .ratio-3x4 .kicker{font-size:2.8cqw}
 .ratio-3x4 .title{font-size:11cqw}      /* 竖版按宽度算，防长行溢出 */

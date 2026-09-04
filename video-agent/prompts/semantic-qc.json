@@ -3,6 +3,7 @@
   "runId": "YYYY-MM-DD_<topic-slug>_vN",
   "status": "pending-preview",
   "timelineContractRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
+  "visualDirectionRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json",
   "preview": {
     "path": null,
     "sha256": null,
@@ -16,6 +17,7 @@
     "captionSafeArea": "pending",
     "bakedTextOcr": "pending",
     "transitionContinuity": "pending",
+    "visualDirectionMatch": "pending",
     "sourceAccuracy": "pending"
   },
   "shots": [],
@@ -29,6 +31,7 @@
     "captionSafeArea",
     "bakedTextOcr",
     "transitionContinuity",
+    "visualDirectionMatch",
     "sourceAccuracy",
     "notes"
   ],

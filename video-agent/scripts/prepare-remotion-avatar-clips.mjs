@@ -136,11 +136,18 @@ if (plan.paidGenerationApproval?.status !== 'approved') throw new Error('Paid ge
 if (journal.status !== 'all-segments-downloaded') throw new Error(`Unexpected HeyGen journal status: ${journal.status}`);
 if (journal.walletAfter?.autoReloadEnabled !== false) throw new Error('HeyGen auto reload must remain disabled.');
 if (Number(journal.actualHeygenCostUsd) > Number(plan.selection.estimatedCost.approvalCapRequested) + 0.0001) {
-  throw new Error('Actual HeyGen cost exceeded the approved cap.');
+  if (journal.costCapStatus !== 'exceeded' || Number(journal.costCapExceededByUsd) <= 0) {
+    throw new Error('Actual HeyGen cost exceeded the approved cap without an audited provider billing variance.');
+  }
+  console.warn(`Continuing local QC only: HeyGen already charged ${journal.actualHeygenCostUsd} USD, exceeding the cap by ${journal.costCapExceededByUsd} USD. No further provider generation will occur.`);
 }
 
 const reports = [];
-for (const segment of plan.segments) {
+const paidSegments = plan.segments.filter((segment) => (
+  segment.status !== 'reused-from-cache' && Number(segment.billableSeconds) > 0
+));
+if (paidSegments.length === 0) throw new Error('No paid HeyGen segments to prepare.');
+for (const segment of paidSegments) {
   if (!existsSync(absolute(segment.outputPath)) || statSync(absolute(segment.outputPath)).size === 0) throw new Error(`Missing ${segment.outputPath}`);
   if (!existsSync(absolute(segment.audioPath))) throw new Error(`Missing ${segment.audioPath}`);
   if (!segment.remotionPath) throw new Error(`${segment.id} requires remotionPath`);
@@ -237,15 +244,15 @@ state.generationPlan.paidGenerationApproval.walletAfterUsd = Number(journal.wall
 state.generationPlan.paidGenerationApproval.autoReloadEnabled = false;
 state.stages.avatarSegments = {
   status: 'succeeded',
-  inputs: [planPath, ...plan.segments.map((segment) => segment.audioPath)],
-  outputs: plan.segments.flatMap((segment) => [segment.outputPath, segment.workingCopyPath, segment.remotionPath]),
-  note: `${plan.segments.length} selective HeyGen clips passed full decode, duration and Fish-audio correlation checks; actual cost ${journal.actualHeygenCostUsd} USD.`,
+  inputs: [planPath, ...paidSegments.map((segment) => segment.audioPath)],
+  outputs: paidSegments.flatMap((segment) => [segment.outputPath, segment.workingCopyPath, segment.remotionPath]),
+  note: `${paidSegments.length} selective HeyGen clips passed full decode, duration and Fish-audio correlation checks; actual cost ${journal.actualHeygenCostUsd} USD. Reused signoff was not regenerated.`,
   error: null,
 };
 state.stages.mediaGeneration = {
   status: 'succeeded',
   inputs: [state.stages.masterMedia.path, planPath, 'explicit user approval'],
-  outputs: [journalPath, ...plan.segments.flatMap((segment) => [segment.outputPath, segment.workingCopyPath])],
+  outputs: [journalPath, ...paidSegments.flatMap((segment) => [segment.outputPath, segment.workingCopyPath])],
   note: `Fish cash cost 0 USD; HeyGen actual cost ${journal.actualHeygenCostUsd} USD; auto reload disabled.`,
   error: null,
 };

@@ -1,53 +1,93 @@
-# Remotion × video-shotcraft
+# 视觉导演 × 配方库 × Remotion
 
-本项目采用“一个 Remotion 主时间轴、一个动效词汇库”：
+本项目采用“一个视觉导演计划、一个 Remotion 主时间轴、多个可选配方库”结构：
 
 ```text
-完整口播或产品分镜 + 锁定的 timeline-contract
+锁定的 timeline-contract.json
           ↓
-分镜语义角色
+video-talkcraft 视觉导演
+三面分层 · 主体接力 · 配方来源 · 运镜/转场/SFX · QA 锚点
           ↓
-Shotcraft 语义家族 → 卡片/样式 → 复制准确 demo 进 remotion/<run-id>
+visual-direction.json（全镜头连续覆盖）
           ↓
-Remotion 主时间轴：人物、素材、字幕、配音、音乐、混音、预览、终渲
+每镜三选一：Remotion native / video-shotcraft / video-talkcraft
+          ↓
+Remotion 主时间轴：人物、素材、字幕、母带、音乐、混音、预览、终渲
 ```
 
-HyperFrames 工程目录已移除。新任务只建 `remotion/<run-id>/`。
+HyperFrames 已移除。新任务只建 `remotion/<run-id>/`。
 
-## 为什么 Remotion 持有主轴
+## 所有权
 
-口播、字幕和混音必须只有一份。把它们拆到 HyperFrames 再把 Remotion 当插片，已经证明会让 Agent 用 GSAP 近似 Vincent 卡，而不是复制调校过的 demo。
+| 职责 | 所有者 |
+|---|---|
+| 研究、脚本和事实边界 | video-agent 主链路 |
+| 母带与实测时间 | Fish/实拍分支 → `timeline-contract.json` |
+| 三面分层、主体接力、配方来源和 QA 锚点 | `video-talkcraft` → `visual-direction.json` |
+| 素材搜索、权利和冻结 | `safe-auto` 素材链路 |
+| 数字人选择与付费审批 | `avatarUsagePolicy` 与 Phase B |
+| 语义卡库 | `video-shotcraft` 或 `video-talkcraft`，按镜头选择 |
+| 主时间轴、字幕、混音、预览和交付 | Remotion |
 
-Shotcraft 仍然只提供镜头词汇和准确 React 实现。它不是 Video Use，也不拥有母带。
+项目 `brand/visual-style.md`、配置和锁定时间契约高于任何配方 demo 的皮肤与默认规则。
 
 ## 每个 run 的执行顺序
 
-1. 完成口播或产品分镜。口播片先锁定 Fish 母带与词级/段级时间戳。
-2. 将母带与正文 SHA-256、scene 覆盖、语义意图、视觉主张、禁止误读、人物框和字幕安全区写入 `timeline-contract.json`，`engine` 为 `remotion`。
-3. 分镜先标 `semanticRole`，再读 `config/shotcraft-style.json` 选 `semanticFamily`。
-4. 在家族候选卡中选主卡与 style。越过精选集必须写 `curatedOverrideReason`。
-5. 采用 Shotcraft 语法的镜头写入 `shotcraft-plan.json`，绑定 timeline contract 与 catalog revision。
-6. 运行：
+1. 完成口播或实拍粗剪，锁定统一母带和正文哈希。
+2. 填写并锁定 `timeline-contract.json`，保证 scene 连续覆盖、语义意图、视觉主张、禁止误读和安全区完整。
+3. 按 `prompts/visual-direction.json` 为全片填写：
+   - 全片视觉主张与节奏；
+   - 每镜的背景面、主体面、文字面；
+   - `primaryVisualJob` 和 `subjectRelay`；
+   - 同屏主体预算、空象限和人物/字幕安全区；
+   - 一个主要 `motionSource`；
+   - 配方、可选全局系统、转场、SFX 与 QA 锚点。
+4. 运行：
+
+   ```bash
+   npm run visual-direction:validate -- --run <run-id>
+   ```
+
+5. 根据视觉导演计划生成数字人分段、素材计划和动效计划。
+6. `motionSource=video-shotcraft` 的镜头写入 `shotcraft-plan.json`，并用 `visualDirectionShotId` 绑定视觉导演镜头：
 
    ```bash
    npm run shotcraft:validate -- --plan logs/runs/<run-id>/shotcraft-plan.json
    npm run shotcraft:resolve -- --plan logs/runs/<run-id>/shotcraft-plan.json
    ```
 
-   Agent 必须读配方全文和准确 demo，不能只凭卡名重写。
-7. 把准确 demo、所需 fixture 和 `PageCam` 复制到 `remotion/<run-id>/`，用 `remotion-native` 或 `remotion-shotcraft` 在主时间轴实现。默认 in-composition，不再渲无声插片回接另一条时间轴。
-8. 数字人使用静音 CFR 工作副本；Remotion 只播放统一母带。
-9. 全片执行 `tsc` / still → 预览 MP4 → `lint → validate → inspect → preview → semantic:preview → 1.0x 完播 → 用户确认 → 正式渲染`。
+7. `motionSource=video-talkcraft` 的镜头按 `$video-talkcraft` 路由读取配方卡全文和对应 TSX，复制进当前 Remotion 工程；不复制独立字幕、时间戳、渲染或交付代码。
+8. `motionSource=remotion-native` 的镜头直接使用项目品牌组件和普通 Remotion 序列。
+9. 数字人使用静音 CFR 工作副本；统一母带只由 Remotion 播放。
+10. 内容锁定版依次完成 `tsc/still → lint → validate → inspect → preview → visual-direction:validate → semantic:preview → 1.0x 完播 → 用户确认`。
 
-## Agent 的自由度
+## 配方选择规则
 
-- 可在同一语义家族内换卡。
-- 可换文案、图片、数据、品牌 tokens、构图与局部节奏。
-- 不可改变语义因果、卡片命门、确定性渲染、母带所有权、素材授权、字幕安全区和预览确认门禁。
+- 每个镜头只有一个主要配方来源。
+- `video-shotcraft` 适合项目已验证的语义家族和卡片。
+- `video-talkcraft` 适合证据巡游、主体让位、三面构图、长镜头、相机语言和其专有 78 卡。
+- `remotion-native` 适合人物、截图、B-roll、简单文字和项目已有品牌组件。
+- 只借一个局部机制时必须在 `adaptationNotes` 说明，主相机、主环境和主转场仍只能有一个总控。
+- 配方的运动命门可以保留；示例文案、素材、色板、字幕和人物规则不得直接照搬。
+
+## Talkcraft 被裁掉的职责
+
+项目版本不使用它的：
+
+- TTS 与字级时间戳管线；
+- 素材搜索和授权规则；
+- 独立字幕组件和无标点规则；
+- 人物强制角标常驻；
+- 固定 SFX 密度；
+- 全片持续微动和每镜强制转场；
+- 独立 Remotion 工程、直接渲染、响度处理与交付目录。
+
+这些职责继续由现有主链路持有。
 
 ## 故障与重跑
 
-- 选卡不合适：只改 `shotcraft-plan.json` 和受影响镜头。
-- 单镜实现失败：只改对应 Sequence / Composition。
-- 总预览接缝、字幕冲突或节奏问题：改主时间轴；人物片未变则不重做数字人。
-- `video-shotcraft` 不可用：报告缺失并停用该镜头计划，不得冒充 Video Use。
+- 视觉意图不合适：只改 `visual-direction.json` 和受影响的下游镜头。
+- Shotcraft 选卡不合适：改视觉导演镜头与对应 `shotcraft-plan.json`。
+- Talkcraft 卡不合适：换卡或退回 `remotion-native`，不改母带、人物和无关素材。
+- 总预览接缝、字幕冲突或节奏问题：改 Remotion 主时间轴；人物片未变则不重做数字人。
+- 母带或正文哈希变化：旧视觉导演、Shotcraft 计划和语义审片结果全部失效，重新从视觉导演阶段开始。

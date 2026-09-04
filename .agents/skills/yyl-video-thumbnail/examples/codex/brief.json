@@ -3,8 +3,18 @@
   "kicker": "CODEX · SKILL",
   "title": "我把 [Codex]\n做成封面 [Skill]",
   "subtitle": "一个动作，生成三种比例封面",
-  "photo": "input/person.jpg",
+  "background_mode": "topic",
+  "photo": {
+    "16x9": "input/topic-bg-16x9.png",
+    "4x3": "input/topic-bg-4x3.png",
+    "3x4": "input/topic-bg-3x4.png"
+  },
   "person_image": "input/person-cut.png",
   "person_side": "right",
+  "person_anchor": {
+    "16x9": "right",
+    "4x3": "right",
+    "3x4": "center"
+  },
   "ratios": ["16x9", "4x3", "3x4"]
 }

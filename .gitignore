@@ -18,6 +18,11 @@ node_modules/
 *.tmp
 *.temp
 *.partial
+*.mp4
+*.wav
+*.mp3
+*.mov
+*.webm
 
 # Generated / private run artifacts
 video-agent/output/*

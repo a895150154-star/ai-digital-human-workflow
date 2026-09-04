@@ -14,7 +14,7 @@ Run ID：<run-id>
 开始前必须读取：
 1. 根目录 AGENTS.md
 2. video-agent/AGENTS.md
-3. video-agent/logs/production-lessons.md
+3. video-agent/logs/active-checklist.md
 4. video-agent/logs/runs/<run-id>/state.json
 5. video-agent/logs/runs/<run-id>/run-log.md
 6. video-agent/logs/runs/<run-id>/lessons.md

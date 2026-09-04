@@ -4,6 +4,7 @@
   "status": "pending-timeline-contract",
   "configRef": "config/shotcraft-style.json",
   "timelineContractRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
+  "visualDirectionRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json",
   "timingSource": "measured-master-audio",
   "fullTimelineDurationSeconds": null,
   "masterMediaSha256": null,
@@ -14,6 +15,7 @@
   "requiredShotFields": [
     "id",
     "timelineSceneId",
+    "visualDirectionShotId",
     "startSeconds",
     "endSeconds",
     "spokenText",
@@ -35,6 +37,7 @@
   "shotExample": {
     "id": "shot-004b",
     "timelineSceneId": "scene-004",
+    "visualDirectionShotId": "shot-004a",
     "startSeconds": 18.4,
     "endSeconds": 22.2,
     "spokenText": "这不是简单的速度提升，而是工作方式发生了变化。",

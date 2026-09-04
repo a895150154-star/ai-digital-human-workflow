@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "status": "pending",
+  "createdAt": null,
+  "lockedAt": null,
+  "sourceRequest": "待填写",
+  "productionMode": "two-stage-avatar",
+  "phaseA": {
+    "id": "content-lock",
+    "status": "pending",
+    "paidAvatarAllowed": false,
+    "userFacingPreviewProfile": "content-lock-review",
+    "onlyProvisionalElements": ["avatar-lip-sync"]
+  },
+  "phaseB": {
+    "id": "avatar-decision-and-final",
+    "status": "pending",
+    "avatarDecision": "pending",
+    "finalProfile": "final-delivery",
+    "defaultFinalVariant": "with-bgm"
+  },
+  "content": {
+    "script": {"required": true, "status": "pending", "path": null},
+    "captions": {"required": true, "status": "pending", "path": null}
+  },
+  "audio": {
+    "narration": {"required": true, "status": "pending", "path": null},
+    "bgm": {"required": true, "status": "pending", "path": null, "mixReviewed": false},
+    "sfx": {
+      "mode": "selective-required",
+      "status": "pending",
+      "cueCount": 0,
+      "paths": [],
+      "zeroCueReason": null
+    }
+  },
+  "visuals": {
+    "sourceInventoryRef": "logs/runs/<run-id>/source-inventory.json",
+    "visualAssetsRef": "logs/runs/<run-id>/visual-assets.json",
+    "visualDirectionRef": "logs/runs/<run-id>/visual-direction.json",
+    "visualBalancePreset": "evidence-led-commentary",
+    "userAssetsResolved": false,
+    "webAssetsResolved": false,
+    "semanticAssetReviewResolved": false,
+    "visualDirectionResolved": false,
+    "avatarPlaceholderResolved": false
+  },
+  "delivery": {
+    "width": 1920,
+    "height": 1080,
+    "frameRate": 30,
+    "withBgmRequired": true,
+    "noBgmVariant": "only-on-explicit-request"
+  },
+  "unresolvedItems": []
+}

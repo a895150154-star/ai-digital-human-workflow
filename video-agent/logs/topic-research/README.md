@@ -1,1 +1,10 @@
-Local topic-research dumps stay on the machine that ran `$last30days`. Do not commit them.
+# 近期选题研究区
+
+这个目录保存 `$last30days` 为视频选题产生的本地原始结果、SQLite 队列、候选记录和临时简报。动态文件已在 `.gitignore` 中忽略，只保留本说明。
+
+边界：
+
+- 这里的内容用来判断“受众最近关心什么”。
+- 它不是脚本事实库，热度、评论、点赞和 star 不能直接当作真实性证据。
+- 选题确认后，关键说法必须在对应 run 的 `research.md` 中用官方或第一方来源核验。
+- 默认免费优先、关闭浏览器 Cookie，不得在此目录保存 API Key、Cookie 或其他登录态。

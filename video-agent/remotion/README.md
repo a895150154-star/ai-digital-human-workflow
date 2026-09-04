@@ -1,22 +1,28 @@
 # Remotion 工程目录
 
-Remotion 是本项目的默认主时间轴。新 run 在这里建独立工程，不再新建 HyperFrames 工程。
-
-HyperFrames 工程目录已移除。不要重建 `hyperframes/`。
+Remotion 是本项目的默认主时间轴。新 run 在这里建独立工程，不要重建 `hyperframes/`。
 
 ## 规则
 
 - 每个 run 使用 `remotion/<run-id>/`，不覆盖旧工程。
 - 口播、字幕、音乐、SFX 和最终混音都由 Remotion 持有；数字人工作副本必须静音。
-- 统一 Fish 母带用 `Audio` 播放；禁止把字幕或母带烘焙进人物片段。
+- 统一配音母带用 `Audio` 播放；禁止把字幕或母带烘焙进人物片段。
 - `video-shotcraft` 提供镜头词汇和准确 demo。把 demo 与 `PageCam` 复制进当前工程，不要从 skill 目录运行时 import。
-- 先 `npx remotion still` 验收静帧，再渲预览 MP4，再走项目门禁。
-- 用户明确确认预览后才允许正式渲染到 `output/<run-id>/video.mp4`。
+- 先 `npx remotion still` 验收静帧，再直接渲 1080p 内容锁定版。
+- 新工程复制 `remotion/package-template.json`。
+- 内容锁定版必须带正式旁白、字幕、全部素材、低位持续 BGM 和选择性 SFX；除数字人口型外不得留半成品。
+- 正式交付默认只生成带 BGM 版本；无 BGM 版本仅在用户明确要求时生成。
+- 统一使用 `npm run render:profile -- --project remotion/<run-id> --composition <id> --profile <profile-id>`。
 
-## 已验证工程
+## 预览命令
+
+```bash
+npm run render:profile -- --project remotion/<run-id> --composition <id> --profile content-lock-review
+npm run render:profile -- --project remotion/<run-id> --composition <id> --profile final-delivery
+npm run render:patch -- --run <run-id> --project remotion/<run-id> --composition <id> --base <approved-1080.mp4> --output <patched.mp4>
+```
+
+## 随仓库提供的工程
 
 - `shotcraft-bridge/`：旧插片桥，仅用于核验历史 Shotcraft 计划。
-- `grok-bot-digital-coworkers-v1/`、`singflow-let-it-be-v1/`：已用 Remotion 全时间轴的先例。
-- `singflow-promo-v1/`：产品宣传片重做中。
-
-`project-template.json` 是与具体实现无关的工程清单。新 run 复制后填写契约哈希、时长和预览路径。
+- `package-template.json` / `project-template.json`：新 run 的工程模板。

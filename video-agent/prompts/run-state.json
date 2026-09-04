@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "runId": "YYYY-MM-DD_<topic-slug>_vN",
   "runType": "production",
   "sourceMode": "digital-human-generated",
@@ -16,7 +16,23 @@
   },
   "generationPlan": {
     "avatarUsagePolicyRef": "config/project.json#workflow.avatarUsagePolicy",
+    "previewProfilesRef": "config/project.json#workflow.previewProfiles",
+    "productionBriefRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/production-brief.json",
+    "sourceInventoryRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/source-inventory.json",
+    "visualDirectionRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json",
     "avatarSelectionStatus": "pending-measured-audio",
+    "contentLockReview": {
+      "profile": "content-lock-review",
+      "status": "pending",
+      "path": "logs/previews/YYYY-MM-DD_<topic-slug>_vN/content-lock-review-1080p.mp4"
+    },
+    "avatarDecision": {
+      "status": "pending",
+      "decision": "pending",
+      "decidedAt": null,
+      "decisionScope": null,
+      "placeholderResolution": "pending"
+    },
     "paidGenerationApproval": {
       "status": "pending",
       "estimatedCost": null,
@@ -51,6 +67,8 @@
     }
   },
   "stages": {
+    "productionContract": {"status": "pending", "inputs": [], "outputs": ["production-brief.json"], "error": null},
+    "sourceIntake": {"status": "pending", "inputs": [], "outputs": ["source-inventory.json"], "error": null},
     "goal": { "status": "pending", "inputs": [], "outputs": [], "error": null },
     "research": { "status": "pending", "inputs": [], "outputs": [], "error": null },
     "script": { "status": "pending", "inputs": [], "outputs": [], "error": null },
@@ -71,11 +89,18 @@
       "contractPath": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
       "error": null
     },
-    "avatarSegments": { "status": "pending", "inputs": [], "outputs": [], "error": null },
-    "visualAssets": { "status": "pending", "inputs": [], "outputs": [], "error": null },
+    "visualDirection": {
+      "status": "pending",
+      "inputs": ["timeline-contract.json", "source-inventory.json", "research.md", "brand/visual-style.md"],
+      "outputs": ["visual-direction.json"],
+      "planPath": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json",
+      "error": null
+    },
+    "avatarSegments": { "status": "pending", "inputs": ["timeline-contract.json", "visual-direction.json"], "outputs": [], "error": null },
+    "visualAssets": { "status": "pending", "inputs": ["timeline-contract.json", "visual-direction.json"], "outputs": [], "error": null },
     "motionDesign": {
       "status": "pending",
-      "inputs": ["timeline-contract.json", "config/shotcraft-style.json"],
+      "inputs": ["timeline-contract.json", "visual-direction.json", "config/shotcraft-style.json"],
       "outputs": ["shotcraft-plan.json", "shotcraft-resolved.json"],
       "error": null
     },
@@ -95,13 +120,18 @@
         "projectValidate": "pending",
         "mediaInspect": "pending",
         "previewFrames": "pending",
+        "audioPackage": "pending",
+        "sourceDisposition": "pending",
+        "visualBalance": "pending",
+        "semanticAssetReview": "pending",
+        "visualDirectionPlan": "pending",
         "manualPlaybackAt1x": "pending"
       },
       "error": null
     },
     "semanticReview": {
       "status": "pending",
-      "inputs": ["timeline-contract.json"],
+      "inputs": ["timeline-contract.json", "visual-direction.json"],
       "outputs": ["semantic-qc.json"],
       "report": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/semantic-qc.json",
       "checks": {
@@ -112,16 +142,36 @@
         "captionSafeArea": "pending",
         "bakedTextOcr": "pending",
         "transitionContinuity": "pending",
+        "visualDirectionMatch": "pending",
         "sourceAccuracy": "pending"
       },
       "error": null
     },
-    "previewApproval": { "status": "pending", "inputs": [], "outputs": [], "approvedAt": null, "approvalScope": null, "error": null },
+    "contentLockPreview": {
+      "status": "pending",
+      "inputs": ["production-brief.json", "source-inventory.json", "visual-assets.json", "visual-direction.json"],
+      "outputs": ["logs/previews/YYYY-MM-DD_<topic-slug>_vN/content-lock-review-1080p.mp4"],
+      "profile": "content-lock-review",
+      "previewMedia": null,
+      "error": null
+    },
+    "contentLockApproval": { "status": "pending", "inputs": [], "outputs": [], "approvedAt": null, "approvalScope": null, "error": null },
+    "avatarDecision": {
+      "status": "pending",
+      "inputs": ["content-lock-review-1080p.mp4", "digital-human-segments.json"],
+      "outputs": [],
+      "decision": "pending",
+      "decidedAt": null,
+      "decisionScope": null,
+      "placeholderResolution": "pending",
+      "error": null
+    },
     "finalRender": {
       "status": "pending",
       "inputs": [],
       "outputs": [],
       "finalPath": "output/YYYY-MM-DD_<topic-slug>_vN/video.mp4",
+      "outputVariant": "with-bgm",
       "checks": {
         "mediaInspect": "pending",
         "fullDecode": "pending",
@@ -135,9 +185,7 @@
       "status": "pending",
       "inputs": ["output/YYYY-MM-DD_<topic-slug>_vN/video.mp4"],
       "outputs": [
-        "output/YYYY-MM-DD_<topic-slug>_vN/cover-3x4.jpg",
         "output/YYYY-MM-DD_<topic-slug>_vN/subtitles.srt",
-        "output/YYYY-MM-DD_<topic-slug>_vN/publish-copy.md",
         "output/YYYY-MM-DD_<topic-slug>_vN/sources.md",
         "output/YYYY-MM-DD_<topic-slug>_vN/asset-license-manifest.json",
         "output/YYYY-MM-DD_<topic-slug>_vN/quality-report.md",

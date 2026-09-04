@@ -15,9 +15,9 @@
     "audioSampleRate": 48000
   },
   "artifacts": {
-    "cover": "output/YYYY-MM-DD_<topic-slug>_vN/cover-3x4.jpg",
+    "cover": null,
     "subtitles": "output/YYYY-MM-DD_<topic-slug>_vN/subtitles.srt",
-    "publishCopy": "output/YYYY-MM-DD_<topic-slug>_vN/publish-copy.md",
+    "publishCopy": null,
     "sources": "output/YYYY-MM-DD_<topic-slug>_vN/sources.md",
     "licenseManifest": "output/YYYY-MM-DD_<topic-slug>_vN/asset-license-manifest.json",
     "qualityReport": "output/YYYY-MM-DD_<topic-slug>_vN/quality-report.md"

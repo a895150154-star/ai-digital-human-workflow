@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "runId": "YYYY-MM-DD_<topic-slug>_vN",
+  "status": "pending-timeline-contract",
+  "timelineContractRef": "logs/runs/YYYY-MM-DD_<topic-slug>_vN/timeline-contract.json",
+  "masterMediaSha256": null,
+  "transcriptSha256": null,
+  "skillName": "video-talkcraft",
+  "brandVisualStyleRef": "brand/visual-style.md",
+  "shotcraftConfigRef": "config/shotcraft-style.json",
+  "ownership": {
+    "masterTimeline": "remotion",
+    "narration": "remotion",
+    "captions": "remotion",
+    "musicAndMix": "remotion",
+    "previewAndFinalRender": "remotion",
+    "visualDirection": "video-talkcraft"
+  },
+  "globalDirection": {
+    "visualThesis": "待填写",
+    "rhythm": "待填写",
+    "evidencePriority": "first-party-and-user-material-before-generic-broll",
+    "recipePolicy": "one-primary-source-per-shot",
+    "cameraPolicy": "selective",
+    "transitionPolicy": "semantic-boundary-or-intentional-cut",
+    "sfxPolicy": "selective-narrative-cues",
+    "captionPolicy": "project-owned",
+    "avatarPolicyRef": "config/project.json#workflow.avatarUsagePolicy",
+    "forbiddenPatterns": []
+  },
+  "shots": [],
+  "requiredShotFields": [
+    "id",
+    "timelineSceneId",
+    "startSeconds",
+    "endSeconds",
+    "primaryVisualJob",
+    "subjectRelay",
+    "planes",
+    "subjectGroupBudget",
+    "emptyQuadrant",
+    "safeLayout",
+    "motionSource",
+    "recipe",
+    "globalSystems",
+    "transition",
+    "sfx",
+    "qaAnchors",
+    "selectionReason"
+  ],
+  "shotExample": {
+    "id": "shot-004a",
+    "timelineSceneId": "scene-004",
+    "startSeconds": 18.4,
+    "endSeconds": 22.2,
+    "primaryVisualJob": "让真实证据接管画面，并把关键句准确框出。",
+    "subjectRelay": {
+      "from": "人物判断",
+      "trigger": "说到‘真正的问题’",
+      "to": "第一方页面证据"
+    },
+    "planes": {
+      "background": {
+        "purpose": "维持品牌底色与空间层级",
+        "elements": ["brand-canvas"],
+        "motion": "none"
+      },
+      "subject": {
+        "purpose": "展示并定位第一方证据",
+        "elements": ["asset-official-page-001"],
+        "motion": "缓慢滚动后在关键句停住"
+      },
+      "text": {
+        "purpose": "只标记关键词与来源",
+        "elements": ["关键词框", "来源行"],
+        "motion": "框线在口播重音处绘入"
+      }
+    },
+    "subjectGroupBudget": {
+      "maxConcurrent": 2,
+      "plannedPeak": 2
+    },
+    "emptyQuadrant": "top-right",
+    "safeLayout": {
+      "avatarFaceBBox": null,
+      "captionSafeZone": [0.08, 0.78, 0.84, 0.14],
+      "occupiedRegion": [0.08, 0.1, 0.72, 0.58],
+      "approvedOverlapReason": null
+    },
+    "motionSource": "video-talkcraft",
+    "recipe": {
+      "source": "video-talkcraft",
+      "card": "evidence-scroll-tour",
+      "reference": "references/cards/evidence-scroll-tour.md",
+      "template": "template/cards/evidence-scroll-tour.tsx",
+      "shotcraftPlanShotId": null,
+      "preservedPrinciple": "滚动、减速、停点和证据框必须围绕同一证据目标。",
+      "adaptationNotes": "替换为本 run 的第一方截图和品牌 token，不复制 demo 皮肤。"
+    },
+    "globalSystems": ["camera"],
+    "transition": {
+      "mode": "motion-bridge",
+      "reason": "承接上一镜人物让位，并把注意力交给证据。",
+      "handleFrames": 3
+    },
+    "sfx": {
+      "mode": "selective",
+      "zeroCueReason": null,
+      "cues": [
+        {
+          "timeSeconds": 20.1,
+          "purpose": "证据框落位",
+          "assetRef": "asset-sfx-soft-mark-001",
+          "volume": 0.2
+        }
+      ]
+    },
+    "qaAnchors": [
+      {"type": "entry", "timeSeconds": 18.45, "label": "证据开始接管"},
+      {"type": "settled", "timeSeconds": 20.35, "label": "关键句框定"},
+      {"type": "exit", "timeSeconds": 22.1, "label": "证据稳定并准备交接"}
+    ],
+    "selectionReason": "这一句需要观众看到原始证据，Talkcraft 的证据巡游比抽象信息卡更准确。"
+  }
+}

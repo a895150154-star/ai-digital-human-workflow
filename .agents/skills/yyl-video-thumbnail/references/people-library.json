@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "selectionPolicy": {
+    "defaultBehavior": "Choose among the current episode's user-specified person, previously approved person styles, and this saved library. Match the person pose and mood to the topic and ratio; the library is additive, not exclusive.",
+    "occasionalRule": "Assets marked preferred-occasional are important rotation options, not defaults. Rotate them with other previously approved person styles and do not repeat the same saved person version across consecutive covers unless the user explicitly requests it.",
+    "retouchedDefaultRule": "For the two saved long-hair options, use the listed retouched asset paths by default. Do not fall back to their raw or color-cast source versions unless the user explicitly asks for the originals."
+  },
+  "people": [
+    {
+      "id": "long-hair-black-tee-three-quarter",
+      "label": "长发黑色圆领 T 恤三分之二侧脸",
+      "status": "preferred-occasional",
+      "importance": "important",
+      "assetPath": "video-agent/assets/images/cover-people/user-2026-09-01/person-b-retouched-black-tee-cutout-v2.png",
+      "sourceInventory": "video-agent/logs/previews/2026-09-01_cover-people-20x-variants/source-inventory.json#user-portrait-b",
+      "format": "transparent PNG, 1086x1448",
+      "visualNotes": "Natural corrected complexion, subtly hydrated lips, fitted plain black crew-neck T-shirt, long hair, three-quarter gaze.",
+      "usageNotes": "Use occasionally when a sharper, calmer or more serious three-quarter portrait supports the topic. Not the mandatory or every-episode default.",
+      "authorization": "User explicitly approved occasional future reuse for video covers on 2026-09-01."
+    },
+    {
+      "id": "long-hair-charcoal-jacket-upward-gaze",
+      "label": "长发黑色牛仔外套正面仰视",
+      "status": "preferred-occasional",
+      "importance": "important",
+      "assetPath": "video-agent/assets/images/cover-people/user-2026-09-01/person-a-retouched-extended-cutout-v2.png",
+      "sourceInventory": "video-agent/logs/previews/2026-09-01_cover-people-20x-variants/source-inventory.json#user-portrait-a",
+      "format": "transparent PNG, 1086x1448",
+      "visualNotes": "Natural corrected complexion and color temperature, subtly hydrated lips, center-parted long hair, frontal upward gaze, charcoal denim jacket, extended shoulders and upper torso.",
+      "usageNotes": "Use occasionally for questioning, reflective, curious or unexpected topics. The extended upper torso supports centered vertical covers and flexible horizontal placement. Rotate with the black T-shirt option and other previously approved person styles.",
+      "authorization": "User explicitly approved future reuse as a selectable video-cover person on 2026-09-01."
+    }
+  ]
+}

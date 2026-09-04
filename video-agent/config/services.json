@@ -7,7 +7,7 @@
     "mode": "basic",
     "maxCharactersPerSegment": 120,
     "characterAsset": "authorized-reference-video-9s-vertical",
-    "voice": "我的音色",
+    "voice": "YOUR_JIMENG_VOICE",
     "requiresPaidActionApproval": true,
     "allowSilentFailover": false
   },
@@ -23,6 +23,19 @@
     "masterAudioPolicy": "one-unified-master-for-full-timeline",
     "requiresExplicitApproval": true,
     "allowSilentFailover": false
+  },
+  "localWhisper": {
+    "role": "segment-asr-qc-and-caption-timing",
+    "enabled": true,
+    "command": "node scripts/fish-transcribe-run.mjs",
+    "segmentTimeoutMsMin": 180000,
+    "segmentTimeoutMsPerAudioSecond": 8000,
+    "maxRetries": 1,
+    "heartbeatMs": 30000,
+    "allowSilentHang": false,
+    "unattendedContinue": true,
+    "onExhaustedRetries": "duration-weighted-script-fallback",
+    "consecutiveExhaustedBeforeSkipRemaining": 2
   },
   "heygen": {
     "role": "primary-external-audio-avatar-and-lip-sync",

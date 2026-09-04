@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "mode": "safe-auto",
   "freeFirst": true,
   "allowArbitraryWebImages": false,
@@ -7,26 +7,38 @@
   "requireSourcePage": true,
   "requireLicenseMetadata": true,
   "unknownLicensePolicy": "reject",
-  "reviewRequiredBehavior": "prefer-safe-fallback",
+  "reviewRequiredBehavior": "tiered-by-scene-role",
+  "inspection": {
+    "mode": "thumbnail",
+    "maxInspectedCandidatesPerScene": 2,
+    "forbidOriginalPixelView": true,
+    "forbidContactSheetBeforeFirstRender": true,
+    "forbidCustomCaptureScripts": true,
+    "reviewSheet": "optional"
+  },
   "search": {
-    "maxCandidatesPerProvider": 3,
-    "maxTotalCandidatesPerScene": 9,
+    "maxCandidatesPerProvider": 2,
+    "maxTotalCandidatesPerScene": 4,
     "timeoutMs": 12000,
     "queryLanguageOrder": ["en", "zh-CN"],
-    "safeSearch": true
+    "safeSearch": true,
+    "maxQueryVariantsPerScene": 3,
+    "requiredSceneNoResultPolicy": "material-blocked",
+    "preferredSceneNoResultPolicy": "remotion-fallback-with-reason"
   },
   "selection": {
-    "mode": "automatic-with-guardrails",
+    "mode": "semantic-review-with-guardrails",
     "minimumScore": 55,
+    "minimumSemanticReviewScore": 70,
+    "requireVisualInspectionBeforeFreeze": true,
     "preferredAspectRatio": "16:9",
     "minimumWidth": 1280,
     "minimumHeight": 720,
     "weights": {
-      "providerTrust": 0.25,
-      "licenseConfidence": 0.25,
-      "aspectFit": 0.2,
-      "resolution": 0.15,
-      "providerRank": 0.15
+      "semanticRelevance": 0.45,
+      "actionMatch": 0.15,
+      "technicalQuality": 0.25,
+      "diversity": 0.15
     }
   },
   "providers": [
@@ -47,7 +59,7 @@
       "supports": ["image", "screenshot", "video"],
       "automaticSelectionAllowed": false,
       "rightsReview": "required",
-      "note": "只允许从 research.md 已核验的第一方页面采集，并保留页面 URL、采集时间与使用依据。"
+      "note": "只允许从 research.md 已核验的第一方页面取证。优先复用 assets/ 已有官方截图；新截图用现成浏览器保存，禁止为本 run 新写抓取或拼图脚本。"
     },
     {
       "id": "pexels",

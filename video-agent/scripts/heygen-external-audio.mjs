@@ -66,6 +66,14 @@ function publicError(error) {
   };
 }
 
+function isPaidHeygenSegment(segment) {
+  if (!segment) return false;
+  if (segment.status === "reused-from-cache") return false;
+  if (Number(segment.billableSeconds) === 0) return false;
+  if (String(segment.audioPath || "").includes("master-final")) return false;
+  return true;
+}
+
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -99,7 +107,7 @@ let journal = fs.existsSync(journalPath)
       estimatedHeygenCostUsd: estimatedUsd,
       approvalCapUsd,
       createdAt: new Date().toISOString(),
-      segments: plan.segments.map((segment) => ({
+      segments: plan.segments.filter(isPaidHeygenSegment).map((segment) => ({
         id: segment.id,
         audioPath: segment.audioPath,
         durationSeconds: segment.durationSeconds,
@@ -121,6 +129,24 @@ if (mode === "submit") {
   }
   if (!plan.paidGenerationApproval?.approvedAt || !plan.paidGenerationApproval?.approvalScope) {
     throw new Error("Refusing HeyGen upload and paid generation: approval timestamp and scope are required.");
+  }
+  if (journal.segments.length === 0) {
+    throw new Error("Refusing HeyGen upload: no paid segments remain after excluding reused cache clips.");
+  }
+  for (const segment of journal.segments) {
+    if (!isPaidHeygenSegment(segment) && !isPaidHeygenSegment(plan.segments.find((item) => item.id === segment.id))) {
+      throw new Error(`Refusing HeyGen upload for non-paid or reused segment ${segment.id}`);
+    }
+    if (!segment.outputPath) {
+      throw new Error(`Refusing HeyGen upload: ${segment.id} is missing outputPath`);
+    }
+    if (String(segment.audioPath || "").includes("master-final")) {
+      throw new Error(`Refusing to upload the unified master as HeyGen input for ${segment.id}`);
+    }
+    const planned = Number(segment.durationSeconds);
+    if (!Number.isFinite(planned) || planned > 12) {
+      throw new Error(`Refusing HeyGen upload: ${segment.id} planned duration ${segment.durationSeconds}s is unsafe`);
+    }
   }
   const user = await apiJson("https://api.heygen.com/v3/users/me", { headers });
   const wallet = user.data?.wallet;
@@ -269,8 +295,13 @@ if (mode === "download") {
     Math.max(0, Number(journal.walletBefore.remainingBalance) - Number(wallet.remaining_balance)).toFixed(3)
   );
   if (journal.actualHeygenCostUsd > approvalCapUsd + 0.0001) {
+    journal.costCapStatus = "exceeded";
+    journal.costCapExceededByUsd = Number((journal.actualHeygenCostUsd - approvalCapUsd).toFixed(3));
+    writeJson(journalPath, journal);
     throw new Error(`Actual HeyGen cost ${journal.actualHeygenCostUsd} exceeded approved cap ${approvalCapUsd}`);
   }
+  journal.costCapStatus = "within-approved-cap";
+  journal.costCapExceededByUsd = 0;
   writeJson(journalPath, journal);
 }
 

@@ -16,9 +16,9 @@
 
 - 默认数字人链路：**Fish Audio + HeyGen**。Fish Audio 生成带情绪导演的统一授权声音，HeyGen 仅使用从母带切出的外部音频驱动数字人和 lip-sync。
 - 备选数字人链路：**即梦**。只有用户明确同意后才切换，使用浏览器既有登录态、基础模式和自然语义分段。
-- 数字人默认采用**选择性出镜**：完整配音测时后由 GPT 逐镜头决定 `avatar/voiceover`，项目配置限制总秒数和片段数；先完成占位预览并确认费用，只生成真正需要露脸的短片段。
-- 默认视觉交付为 **1920×1080 横版成片 + 独立 1080×1440 抖音封面**；人物保持正常亮度全屏出现，非人物段由为当前文案重新选择的素材接管。
-- 数字人之外采用**安全全自动素材层**：GPT 生成视觉需求，免费素材源自动搜索、评分、下载、缓存并登记授权；无安全候选时自动回退到 Remotion 图表或信息卡。
+- 数字人默认采用**选择性出镜与两阶段授权**：先交付除付费口型外已经完整的 1080p 内容锁定版；用户另行批准后才生成真正需要露脸的短片段，拒绝且画面不用改时直接把该 1080 预览当作正式成片。
+- 默认视觉交付为 **带 BGM 的 1920×1080 横版成片**。封面、发布文案和无 BGM 版只在用户当次要求时生成。
+- 数字人之外采用**可审计素材层**：用户附件逐项登记，在线素材先多查询、再实际看图/播放、语义复核、冻结与授权登记；事实证据和真实操作缺素材时阻断，不静默用 Remotion 顶替。
 - 合成链路：**Remotion 主时间轴 + video-shotcraft 镜头库 + FFmpeg**。Remotion 负责人物、素材、字幕、口播、音乐、预览和最终渲染；Shotcraft 只提供准确 demo，默认在主时间轴内实现；FFmpeg/ffprobe 负责转码、抽帧、音频处理和媒体检查。
 - 实拍分支：**词级转录 + 策略确认 + 全时间轴 EDL + 本地 FFmpeg 粗剪 + 切点 QC**。详见 `docs/REAL_FOOTAGE_EDITING.md`。
 - 近期选题链路：**last30days 话题发现 + 官方/第一方事实核验**。前者判断“大家正在关心什么”，后者判断“可以负责任地说什么”。
@@ -85,7 +85,13 @@ npm run status
 6. 如果还没有确定主题，先使用 `$last30days` 和 `prompts/topic-selection.md` 得到候选，等用户确认；固定主题可跳过这一步。
 7. 开始视频时，先确定 `runType`：环境验证用 `smoke-test`，生产链路试验用 `prototype`，正式交付用 `production`。
 8. 再确定 `sourceMode`：数字人生成用 `digital-human-generated`，已授权实拍原片用 `recorded-talking-head`。
-9. 把 `prompts/` 中模板复制到新的 `logs/runs/YYYY-MM-DD_<topic-slug>_vN/`，先填 Goal、`research.md`、`state.json`、`run-log.md` 和 `lessons.md`。实拍分支另外创建 `edit/`。
+9. 用初始化命令一次创建 schema 4 run；`--user-source-count` 填当前请求中用户提供的附件与链接总数，防止漏素材：
+
+```bash
+npm run run:create -- --run YYYY-MM-DD_<topic-slug>_vN --goal "本条视频目标" --target-seconds 120 --user-source-count 3
+```
+
+随后登记 `source-inventory.json`，再填 Goal、`production-brief.json`、`research.md`、`run-log.md` 和 `lessons.md`。实拍分支增加 `--source-mode recorded-talking-head` 并另外创建 `edit/`。
 10. 实测母带后锁定 run 的 `timeline-contract.json`，后续人物、素材、Shotcraft 与 Remotion 共用这一份语义和时间来源。
 11. 运行中可使用 `npm run validate:run -- <run-id>` 检查状态与实际文件是否一致。
 
@@ -96,6 +102,7 @@ npm run status
 ```bash
 npm run assets:doctor
 npm run assets:search -- --run <run-id>
+npm run assets:review-sheet -- --run <run-id>
 npm run assets:fetch -- --run <run-id> --auto-select
 npm run assets:validate -- --run <run-id>
 ```
@@ -122,8 +129,8 @@ Remotion 工程的 `tsc` / still 只验证工程。正式渲染前还必须针�
 ```bash
 npm run lint
 npm run validate
-npm run inspect -- path/to/preview.mp4
-npm run preview -- path/to/preview.mp4
+npm run inspect -- path/to/content-lock-review.mp4 content-lock-review
+npm run preview -- path/to/content-lock-review.mp4 content-lock-review
 npm run semantic:preview -- <run-id> path/to/preview.mp4
 ```
 
@@ -132,14 +139,14 @@ npm run semantic:preview -- <run-id> path/to/preview.mp4
 ```text
 output/YYYY-MM-DD_<topic-slug>_vN/
 ├── video.mp4
-├── cover-3x4.jpg
 ├── subtitles.srt
-├── publish-copy.md
 ├── sources.md
 ├── asset-license-manifest.json
 ├── quality-report.md
 └── delivery-manifest.json
 ```
+
+封面、发布文案和无 BGM 视频属于按需附加项，不会在用户未提出时拖慢首轮成片。
 
 使用 `npm run validate:delivery -- <run-id>` 验证完整发布包。详细契约和门禁见 `docs/PUBLISHABLE_WORKFLOW.md`。
 

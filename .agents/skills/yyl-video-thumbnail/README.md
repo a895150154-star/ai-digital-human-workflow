@@ -17,11 +17,15 @@ python3 -m playwright install chromium
 # 1) 抠图：真人照片 → 整幅透明 PNG（不裁外框，用于 pop-out 对齐）
 python3 src/cutout.py input/person.jpg input/person-cut.png
 
-# 2) 渲染：brief.json → 3 张高清封面
+# 2) 渲染：brief.json → 只生成 ratios 指定的封面
 python3 src/render.py examples/codex/brief.json output/
 ```
 
-输出：`output/<name>-{16x9,4x3,3x4}.png`（device_scale_factor=2 高清）。
+输出：`output/<name>-{16x9,4x3,3x4}.png`。16:9 为 1920×1080，4:3 为 1440×1080，3:4 为 1080×1440。
+
+普通封面请求默认采用快速交付：只做用户指定的比例、最多一轮自主修正、交图即停止。除非用户明确要求归档，不修改视频 run 的 manifest、授权清单、质检报告或状态文件。
+
+渲染器会先复用环境变量指定的浏览器，再自动寻找本机 Chrome / Chromium，最后才使用 Playwright 默认浏览器。
 
 `brief.json` 里 `photo`=原图、`person_image`=抠图，**必须同一张**。字段见 `examples/codex/brief.json` 和 `SKILL.md`。
 

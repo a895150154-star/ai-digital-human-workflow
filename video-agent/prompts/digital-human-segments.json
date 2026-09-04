@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 4,
   "runId": "待填写",
   "sourceScript": "logs/runs/<run-id>/script.md",
   "backend": "fish-audio+heygen",
@@ -16,8 +16,8 @@
     "coverageRatio": null,
     "segmentCount": 0,
     "visibleAppearanceCount": 0,
-    "targetCoverageRatioMin": 0.22,
-    "targetCoverageRatioMax": 0.3,
+    "targetCoverageRatioMin": 0.12,
+    "targetCoverageRatioMax": 0.25,
     "estimatedCost": {
       "currency": "USD",
       "amount": null,
@@ -31,8 +31,37 @@
     "localPlaceholderPreview": {
       "status": "pending",
       "path": null,
-      "reviewedAt": null
+      "reviewedAt": null,
+      "previewTier": "content-lock-review",
+      "mode": null,
+      "dynamicSourceAudit": {
+        "status": "pending",
+        "searchedRoots": [
+          "assets/video",
+          "logs/previews"
+        ],
+        "available": null,
+        "candidatePaths": [],
+        "checkedAt": null
+      },
+      "sourcePaths": [],
+      "workingClipProfile": {
+        "videoOnly": null,
+        "cfr": null,
+        "frameRate": null,
+        "eachStartsAtZero": null,
+        "durationRangePassed": null
+      },
+      "visibleDisclosure": null,
+      "staticFallbackReason": null
     }
+  },
+  "avatarDecision": {
+    "status": "pending",
+    "decision": "pending",
+    "decidedAt": null,
+    "decisionScope": null,
+    "placeholderResolution": "pending"
   },
   "paidGenerationApproval": {
     "status": "pending",
@@ -49,6 +78,7 @@
     "endSeconds",
     "durationSeconds",
     "audioPath",
+    "alternativeVisual",
     "status",
     "outputPath"
   ],

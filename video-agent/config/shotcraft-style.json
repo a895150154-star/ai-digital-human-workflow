@@ -1,7 +1,34 @@
 {
   "schemaVersion": 2,
   "status": "production-contract",
-  "purpose": "Use video-shotcraft as a semantic motion vocabulary while Remotion remains the master timeline.",
+  "purpose": "Use video-talkcraft as the visual director and choose one primary recipe source per shot while Remotion remains the master timeline.",
+  "visualDirector": {
+    "skillName": "video-talkcraft",
+    "plan": "logs/runs/<run-id>/visual-direction.json",
+    "role": "three-plane-layout-subject-relay-recipe-selection-and-qa-anchors",
+    "requiredBeforeRecipeResolution": true,
+    "brandVisualStyleOverridesLibraryDefaults": true,
+    "projectPoliciesOverrideLibraryDefaults": true,
+    "onePrimaryRecipeSourcePerShot": true
+  },
+  "recipeLibraries": [
+    {
+      "id": "remotion-native",
+      "role": "project-native-layout-and-simple-motion"
+    },
+    {
+      "id": "video-shotcraft",
+      "role": "project-validated-semantic-motion-cards"
+    },
+    {
+      "id": "video-talkcraft",
+      "role": "visual-direction-motion-recipes-and-selective-global-systems",
+      "skillPath": "../.agents/skills/video-talkcraft",
+      "catalog": "references/taxonomy.md",
+      "cards": "references/cards",
+      "templates": "template/cards"
+    }
+  ],
   "library": {
     "skillName": "video-shotcraft",
     "homeEnv": "VIDEO_SHOTCRAFT_HOME",

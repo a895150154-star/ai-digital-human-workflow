@@ -1,9 +1,10 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "runId": "待填写",
   "runType": "production",
   "engine": "remotion",
   "timelineContractRef": "logs/runs/<run-id>/timeline-contract.json",
+  "visualDirectionRef": "logs/runs/<run-id>/visual-direction.json",
   "masterMediaSha256": null,
   "transcriptSha256": null,
   "projectPath": "remotion/<run-id>",
@@ -39,12 +40,20 @@
     "mediaInspect": "pending",
     "previewFrames": "pending",
     "semanticReview": "pending",
+    "visualDirectionMatch": "pending",
     "manualPlaybackAt1x": "pending",
     "userPreviewApproval": "pending"
   },
   "render": {
-    "previewPath": "logs/previews/<run-id>/preview.mp4",
+    "profilesRef": "config/project.json#workflow.previewProfiles",
+    "contentLockReview": {
+      "profile": "content-lock-review",
+      "path": "logs/previews/<run-id>/content-lock-review-1080p.mp4",
+      "status": "pending"
+    },
     "finalPath": "output/<run-id>/video.mp4",
+    "finalOutputVariant": "with-bgm",
+    "optionalNoBgmPath": null,
     "deliveryManifestPath": "output/<run-id>/delivery-manifest.json"
   }
 }

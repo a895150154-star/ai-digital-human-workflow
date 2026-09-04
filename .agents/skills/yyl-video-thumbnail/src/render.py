@@ -2,13 +2,13 @@
 """
 render.py —— brief.json → 多比例视频封面 PNG（pop-out 技法）。
 
-层次（下→上）：暗化原图(留环境) → 文字 → 全亮抠图人物(与原图同 object-position，原位对齐)。
-人物会盖住一点文字，但文字照样可读；这正是“人从场景里跳出来”的设计感来源。
+默认层次（下→上）：当期主题背景 → 真实排版标题 → 全亮的真实数字人抠图。
+兼容 source-photo 模式：暗化原图 → 文字 → 同源整幅抠图人物原位对齐。
 
 用法:
     python3 src/render.py examples/codex/brief.json output/
 """
-import sys, json, base64, html, mimetypes
+import sys, json, base64, html, io, mimetypes, os, re, shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -16,13 +16,35 @@ def template_path(brief):   # 按 brief.template 选模板：popout(默认) / ui
     return ROOT / "assets" / f"template-{brief.get('template', 'popout')}.html"
 
 RATIOS = {
-    "16x9": (1280, 720),    # B站 / YouTube
+    "16x9": (1920, 1080),   # B站 / YouTube
     "4x3":  (1440, 1080),   # 横版紧凑
     "3x4":  (1080, 1440),   # 抖音 / 视频号 竖封面
 }
 # 每比例的取景焦点（object-position）：原图是竖图，横版要往上取保住头部
 FOCUS = {"16x9": "50% 30%", "4x3": "50% 30%", "3x4": "50% 50%"}
-SCALE = 2
+PERSON_HEIGHT = {"16x9": "108%", "4x3": "92%", "3x4": "66%"}
+SCALE = 1
+
+
+def browser_executable():
+    """优先复用已安装的本机浏览器，避免 Playwright 版本更新后立即下载。"""
+    configured = os.environ.get("PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH")
+    if configured and Path(configured).is_file():
+        return configured
+
+    for command in ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable"):
+        resolved = shutil.which(command)
+        if resolved:
+            return resolved
+
+    for candidate in (
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Chromium.app/Contents/MacOS/Chromium",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    ):
+        if Path(candidate).is_file():
+            return candidate
+    return None
 
 
 def data_uri(path: Path) -> str:
@@ -30,8 +52,41 @@ def data_uri(path: Path) -> str:
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
 
 
+def cutout_data_uri(path: Path, trim_alpha: bool) -> str:
+    """主题背景模式裁掉透明空白，让同一人物抠图可独立摆放。"""
+    if not trim_alpha:
+        return data_uri(path)
+    try:
+        from PIL import Image
+        image = Image.open(path).convert("RGBA")
+        bbox = image.getchannel("A").getbbox()
+        if not bbox:
+            return data_uri(path)
+        image = image.crop(bbox)
+        buf = io.BytesIO()
+        image.save(buf, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception as exc:
+        print(f"⚠️  无法按透明边界裁人物，改用原图: {exc}")
+        return data_uri(path)
+
+
 def _resolve(p: str) -> Path:
     return Path(p) if Path(p).is_absolute() else (ROOT / p)
+
+
+def ratio_value(value, ratio: str, default=None):
+    if isinstance(value, dict):
+        return value.get(ratio, value.get("default", default))
+    return default if value is None else value
+
+
+def css_length(value, fallback: str) -> str:
+    value = str(value if value is not None else fallback).strip()
+    if re.fullmatch(r"-?\d+(?:\.\d+)?(?:%|px|cqw|cqh)", value):
+        return value
+    print(f"⚠️  非法 CSS 长度 {value!r}，改用 {fallback}")
+    return fallback
 
 
 def cmenu_html(menu) -> str:
@@ -113,33 +168,52 @@ def ui_list_html(brief):  # template-ui 结果行：results 列表，缺省用 s
     return f'<div class="cmd-list">{out}</div>' if out else ""
 
 
-def build_html(brief: dict):
+def build_html(brief: dict, ratio: str):
     tpl = template_path(brief).read_text(encoding="utf-8")
+    background_mode = brief.get("background_mode", "source-photo")
+    if background_mode not in ("topic", "source-photo"):
+        print(f"⚠️  未知 background_mode={background_mode!r}，改用 topic")
+        background_mode = "topic"
 
-    # 顶层人物（抠图，整幅，{{FOCUS}} 由各比例填）
+    # 顶层人物：主题背景模式裁透明空白后独立摆放；旧模式保持整幅同源对齐。
     person_html = ""
-    person = brief.get("person_image")
+    person = ratio_value(brief.get("person_image"), ratio)
     if person:
         p = _resolve(person)
         if p.exists():
-            person_html = f'<img class="person" src="{data_uri(p)}" style="object-position:{{{{FOCUS}}}}">'
+            if background_mode == "topic":
+                default_anchor = "center" if ratio == "3x4" else brief.get("person_side", "right")
+                anchor = str(ratio_value(brief.get("person_anchor"), ratio, default_anchor))
+                if anchor not in ("left", "center", "right"):
+                    print(f"⚠️  未知 person_anchor={anchor!r}，改用 {default_anchor}")
+                    anchor = default_anchor
+                height = css_length(ratio_value(brief.get("person_scale"), ratio), PERSON_HEIGHT[ratio])
+                bottom = css_length(ratio_value(brief.get("person_bottom"), ratio), "0%")
+                person_html = (
+                    f'<img class="person topic-person anchor-{anchor}" '
+                    f'src="{cutout_data_uri(p, trim_alpha=True)}" '
+                    f'style="height:{height};bottom:{bottom};--person-height:{height}">'
+                )
+            else:
+                person_html = f'<img class="person" src="{data_uri(p)}" style="object-position:{{{{FOCUS}}}}">'
         else:
             print(f"⚠️  人物图不存在: {p}（先跑 src/cutout.py）")
 
-    # 底层原图（压暗，留环境）。无则退化为渐变背景
-    photo = brief.get("photo")
+    # 底层背景可按比例传路径。无则退化为渐变背景。
+    photo = ratio_value(brief.get("photo"), ratio)
     src_wide = ""
     if photo and _resolve(photo).exists():
         bgphoto_html = f'<img class="bg-photo" src="{data_uri(_resolve(photo))}" style="object-position:{{{{FOCUS}}}}">'
         no_photo = ""
-        # 横图来源：3:4 改用“上字下图带”，避免裁竖图放大撞脸
-        try:
-            from PIL import Image
-            w0, h0 = Image.open(_resolve(photo)).size
-            if w0 / h0 >= 1.2:
-                src_wide = " src-wide"
-        except Exception:
-            pass
+        if background_mode == "source-photo":
+            # 旧模式横图做 3:4 时使用“上字下图带”。主题背景应按比例单独生成并全铺。
+            try:
+                from PIL import Image
+                w0, h0 = Image.open(_resolve(photo)).size
+                if w0 / h0 >= 1.2:
+                    src_wide = " src-wide"
+            except Exception:
+                pass
     else:
         bgphoto_html = '<div class="bg-grad"></div>'
         no_photo = " no-photo"
@@ -161,6 +235,8 @@ def build_html(brief: dict):
     }
     side = "person-left" if brief.get("person_side") == "left" else "person-right"
     side += no_photo + src_wide
+    if background_mode == "topic":
+        side += " topic-bg"
     if brief.get("person_grade") == "mono":
         side += " grade-mono"
     for k, v in repl.items():
@@ -175,13 +251,13 @@ def main():
     out_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else (ROOT / "output")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    base_html, side = build_html(brief)
     name = brief.get("name", "cover")
     focus_override = brief.get("focus")   # str(统一) 或 dict(按比例)
 
     from playwright.sync_api import sync_playwright
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        executable = browser_executable()
+        browser = pw.chromium.launch(executable_path=executable) if executable else pw.chromium.launch()
         for r in brief.get("ratios", list(RATIOS.keys())):
             if r not in RATIOS:
                 print(f"⚠️  跳过未知比例 {r}"); continue
@@ -192,6 +268,7 @@ def main():
                 focus = focus_override.get(r, FOCUS[r])
             else:
                 focus = FOCUS[r]
+            base_html, side = build_html(brief, r)
             page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=SCALE)
             page.set_content(base_html.replace("{{BODY_CLASS}}", f"{side} ratio-{r}")
                                       .replace("{{FOCUS}}", focus),

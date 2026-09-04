@@ -1,7 +1,7 @@
 {
-  "schemaVersion": 3,
-  "projectSlug": "ai-video-agent",
-  "creator": "野菜人",
+  "schemaVersion": 4,
+  "projectSlug": "your-channel",
+  "creator": "YOUR_CREATOR_NAME",
   "defaults": {
     "platform": "douyin",
     "durationMode": "content-driven",
@@ -56,8 +56,154 @@
     "defaultDigitalHumanBackend": "fish-audio+heygen",
     "fallbackDigitalHumanBackend": "jimeng",
     "fallbackRequiresExplicitApproval": true,
+    "startupReads": {
+      "required": [
+        "logs/active-checklist.md"
+      ],
+      "scriptStage": [
+        "brand/script-style.md"
+      ],
+      "visualStage": [
+        "brand/visual-style.md"
+      ],
+      "paidServiceStage": [
+        "config/services.json"
+      ],
+      "forbidFullBrandGuideAtStartup": true,
+      "forbidFullConfigReadAtStartup": true
+    },
+    "productionContract": {
+      "template": "prompts/production-brief.json",
+      "runPath": "logs/runs/<run-id>/production-brief.json",
+      "sourceInventoryTemplate": "prompts/source-inventory.json",
+      "sourceInventoryRunPath": "logs/runs/<run-id>/source-inventory.json",
+      "defaultTriggerMeaning": "phase-a-content-lock-only",
+      "paidAvatarRequiresSeparateApproval": true,
+      "firstUserFacingPreviewMustBeContentComplete": true
+    },
+    "twoStageProduction": {
+      "phaseA": {
+        "id": "content-lock",
+        "paidAvatarAllowed": false,
+        "requiredBeforeUserReview": [
+          "approved-script",
+          "formal-narration",
+          "resolved-user-assets",
+          "resolved-web-assets",
+          "captions",
+          "bgm",
+          "selective-sfx",
+          "visual-direction-plan",
+          "visual-edit",
+          "dynamic-avatar-placeholders",
+          "content-lock-preview"
+        ]
+      },
+      "phaseB": {
+        "id": "avatar-decision-and-final",
+        "allowedAvatarDecisions": [
+          "approved",
+          "declined",
+          "not-needed"
+        ],
+        "approvedBehavior": "generate-only-approved-lipsync-segments-and-replace-placeholders",
+        "declinedBehavior": "replace-all-placeholders-with-preplanned-alternative-visuals",
+        "finalRenderRequiresResolvedAvatarDecision": true,
+        "lipsyncOnlyFastPath": true,
+        "skipRerunApprovedContentLockPlayback": true,
+        "skipFullSemanticReplayIfOnlyAvatarSourceChanged": true,
+        "threeStateCheckOnlyWhenLayoutChanged": true,
+        "patchCommand": "render:patch",
+        "previewContainerDurationToleranceSeconds": 0.16
+      }
+    },
+    "previewProfiles": {
+      "contentLockReview": {
+        "id": "content-lock-review",
+        "width": 1920,
+        "height": 1080,
+        "frameRate": 30,
+        "scale": 1,
+        "crf": 18,
+        "concurrency": 3,
+        "qualityGateEligible": true,
+        "userDirectionApprovalEligible": true,
+        "userContentApprovalEligible": true,
+        "externalBgmPolicy": "required",
+        "requiresFullAudioPackage": true,
+        "requiresResolvedAssets": true,
+        "purpose": "交给用户的 1080 预成片；除付费数字人口型外，分辨率、内容、素材、字幕、BGM、SFX 与剪辑均为最终状态"
+      },
+      "finalDelivery": {
+        "id": "final-delivery",
+        "width": 1920,
+        "height": 1080,
+        "frameRate": 30,
+        "scale": 1,
+        "crf": 18,
+        "concurrency": 3,
+        "qualityGateEligible": true,
+        "userDirectionApprovalEligible": false,
+        "externalBgmPolicy": "required",
+        "defaultOutputVariants": [
+          "with-bgm"
+        ],
+        "optionalOutputVariants": [
+          "no-bgm-on-explicit-request"
+        ],
+        "purpose": "用户确认内容并完成数字人决策后的正式成片；与预览同规格，只替换已批准口型或替代画面"
+      }
+    },
     "visualAssetsConfig": "config/media-sources.json",
+    "visualBalanceConfig": "config/visual-balance.json",
     "visualAssetsDefaultMode": "safe-auto",
+    "backgroundPlates": {
+      "catalog": "assets/images/background-plates/catalog.json",
+      "directory": "assets/images/background-plates",
+      "defaultFamily": "horse-pattern",
+      "defaultPlateId": "horse-pattern-brown-gold-001",
+      "requireUseInEachRun": true,
+      "role": "default talking-head / empty-scene plate is the single horse-pattern image; never replace fact-evidence footage; never used as a full-frame gray overlay on a person"
+    },
+    "visualDirection": {
+      "enabled": true,
+      "skillName": "video-talkcraft",
+      "template": "prompts/visual-direction.json",
+      "runPath": "logs/runs/<run-id>/visual-direction.json",
+      "requiredAfterTimelineLock": true,
+      "requiredBeforeAvatarAssetsMotionAndComposition": false,
+      "requiredBeforeFirstUserPreview": true,
+      "readPolicy": "selected-cards-only",
+      "recipePreference": "prefer-cards",
+      "brandVisualStyleOverridesSkillDefaults": true,
+      "projectPoliciesOverrideSkillDefaults": true,
+      "recipeSources": [
+        "remotion-native",
+        "video-shotcraft",
+        "video-talkcraft"
+      ],
+      "onePrimaryRecipeSourcePerShot": true,
+      "owns": [
+        "three-plane-layout",
+        "subject-relay",
+        "recipe-selection",
+        "selective-camera-and-transition",
+        "selective-sfx-cues",
+        "qa-anchors"
+      ],
+      "doesNotOwn": [
+        "research",
+        "script",
+        "tts",
+        "timestamps",
+        "asset-acquisition",
+        "avatar-generation",
+        "captions",
+        "master-timeline",
+        "render",
+        "delivery"
+      ]
+    },
     "semanticMotion": {
       "enabled": true,
       "config": "config/shotcraft-style.json",
@@ -65,7 +211,7 @@
       "masterTimeline": "remotion",
       "shotRenderer": "remotion",
       "legacyArchive": "removed",
-      "selectionMode": "semantic-family-with-agent-judgment",
+      "selectionMode": "visual-direction-then-semantic-family-with-agent-judgment",
       "requireMeasuredAudioTiming": true,
       "requireResolvedRecipeEvidence": true,
       "requireUnifiedMasterAudio": true,
@@ -82,15 +228,25 @@
       "requireForbiddenMisread": true,
       "requireAvatarAndCaptionSafeZones": true
     },
+    "aiDisclosurePolicy": {
+      "mode": "platform-native",
+      "bakedInLabelDefault": false,
+      "requirePublisherDeclaration": true,
+      "platformDeclarationText": "内容由 AI 生成/含 AI 生成内容",
+      "fallbackWhenPlatformLabelUnavailable": "brief-baked-in",
+      "fallbackText": "AI生成",
+      "note": "默认不把披露角标烧进成片；发布者须使用发布平台提供的 AI 内容声明功能。平台没有对应功能或交付渠道不明确时，才在开场短暂显示披露。标题和简介不要自动加「画面中的我是AI数字人，非本人实时出镜」。"
+    },
     "avatarUsagePolicy": {
       "strategy": "selective",
       "decisionMode": "gpt-with-hard-limits",
       "defaultSceneMode": "voiceover",
       "allowZeroAvatarSegments": true,
-      "targetCoverageRatioMin": 0.22,
-      "targetCoverageRatio": 0.27,
-      "targetCoverageRatioMax": 0.3,
-      "maxAvatarSecondsPer60": 18,
+      "targetCoverageRatioMin": 0.12,
+      "targetCoverageRatio": 0.18,
+      "targetCoverageRatioMax": 0.25,
+      "hardMaxCoverageRatio": 0.25,
+      "maxAvatarSecondsPer60": 15,
       "maxAvatarSegmentsPer60": 3,
       "maxVisibleAppearancesPer60": 4,
       "allowPaidSegmentReuseAroundMaterialInterruption": true,
@@ -109,6 +265,24 @@
       "requireDecisionReason": true,
       "requireAlternativeVisualForVoiceover": true,
       "requireLocalPlaceholderPreview": true,
+      "placeholderPolicy": {
+        "preferredMode": "dynamic-authorized-non-lipsync",
+        "allowedModes": [
+          "dynamic-authorized-non-lipsync",
+          "dynamic-cached-lipsync",
+          "static-layout-only",
+          "none"
+        ],
+        "requireDynamicSourceAudit": true,
+        "requireDynamicWhenAuthorizedCacheAvailable": true,
+        "requireIndependentSilentCfrClips": true,
+        "dynamicClipDurationSeconds": {
+          "min": 4,
+          "max": 8
+        },
+        "nonLipSyncDisclosure": "动态占位｜暂未对口型",
+        "staticFallbackRequiresReason": true
+      },
       "requireUserApprovalBeforePaidGeneration": true
     },
     "qualityGates": [
@@ -162,6 +336,7 @@
       }
     },
     "requireUserPreviewApprovalBeforeFinalRender": true,
+    "requireResolvedAvatarDecisionBeforeFinalRender": true,
     "persistIntermediateArtifacts": true,
     "resumeFromFirstIncompleteStage": true,
     "runStateSourceOfTruth": "logs/runs/<run-id>/state.json",

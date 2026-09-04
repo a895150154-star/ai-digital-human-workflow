@@ -37,6 +37,7 @@ const requiredFiles = [
   "config/project.json",
   "config/services.json",
   "config/media-sources.json",
+  "config/visual-balance.json",
   "config/shotcraft-style.json",
   "brand/brand-guide.md",
   "brand/script-style.md",
@@ -51,13 +52,20 @@ const requiredFiles = [
   "docs/SHOTCRAFT_WORKFLOW.md",
   "docs/ENVIRONMENT.md",
   "logs/production-lessons.md",
+  "logs/active-checklist.md",
   "logs/topic-research/README.md",
   "logs/run-log-template.md",
   "scripts/check-last30days-network.mjs",
+  "scripts/create-run.mjs",
   "scripts/edit-plan-lib.mjs",
   "scripts/rough-cut-from-edl.mjs",
   "scripts/visual-assets.mjs",
+  "scripts/production-contract.mjs",
   "scripts/shotcraft-bridge.mjs",
+  "scripts/visual-direction.mjs",
+  "scripts/render-remotion-profile.mjs",
+  "scripts/patch-avatar-preview.mjs",
+  "scripts/fish-transcribe-run.mjs",
   "prompts/goal-analysis.md",
   "prompts/topic-selection.md",
   "prompts/research.md",
@@ -65,7 +73,10 @@ const requiredFiles = [
   "prompts/storyboard.md",
   "prompts/digital-human-segments.json",
   "prompts/visual-assets.json",
+  "prompts/production-brief.json",
+  "prompts/source-inventory.json",
   "prompts/shotcraft-plan.json",
+  "prompts/visual-direction.json",
   "prompts/timeline-contract.json",
   "prompts/semantic-qc.json",
   "prompts/delivery-manifest.json",
@@ -82,12 +93,60 @@ const requiredFiles = [
   "references/README.md",
   "assets/README.md",
   "remotion/README.md",
-  "remotion/project-template.json"
+  "remotion/project-template.json",
+  "remotion/package-template.json"
 ];
+
+const FULL_RES_RENDER_POLICY_START = "2026-08-31";
 
 function fail(message) {
   console.error(`ERROR: ${message}`);
   process.exitCode = 1;
+}
+
+function remotionRunDateFromName(name) {
+  return /^(\d{4}-\d{2}-\d{2})/.exec(name)?.[1] || "";
+}
+
+function runDateOnOrAfter(runId, state, isoDate) {
+  const created = typeof state?.createdAt === "string" ? state.createdAt.slice(0, 10) : "";
+  const fromId = remotionRunDateFromName(runId);
+  const date = created || fromId;
+  return Boolean(date && date >= isoDate);
+}
+
+function remotionScriptIsForbidden(name, command) {
+  const text = `${name} ${command}`;
+  if (/render:structure|structure-540|structure-draft|540p|720p/i.test(text)) return true;
+  if (/--scale\s*=\s*0\./i.test(text)) return true;
+  const crf = /--crf\s*=\s*(\d+)/i.exec(text);
+  return Boolean(crf && Number(crf[1]) > 18);
+}
+
+function collectForbiddenRemotionRenderScripts(packageJson) {
+  const scripts = packageJson?.scripts && typeof packageJson.scripts === "object" ? packageJson.scripts : {};
+  return Object.entries(scripts)
+    .filter(([name, command]) => remotionScriptIsForbidden(name, command))
+    .map(([name]) => name);
+}
+
+function assertRemotionPackageScriptsAreFullRes(label, packageJson) {
+  const forbidden = collectForbiddenRemotionRenderScripts(packageJson);
+  if (forbidden.length) fail(`${label} still has downscale or low-quality render scripts: ${forbidden.join(", ")}`);
+}
+
+function assertCurrentRemotionProjectsHaveFullResScripts() {
+  const remotionRoot = join(projectRoot, "remotion");
+  if (!existsSync(remotionRoot)) return;
+  for (const name of readdirSync(remotionRoot)) {
+    const date = remotionRunDateFromName(name);
+    if (!date || date < FULL_RES_RENDER_POLICY_START) continue;
+    const relativePath = `remotion/${name}/package.json`;
+    const absolutePath = join(projectRoot, relativePath);
+    if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) continue;
+    const packageJson = readJson(relativePath);
+    if (packageJson) assertRemotionPackageScriptsAreFullRes(relativePath, packageJson);
+  }
 }
 
 function readJson(relativePath) {
@@ -179,10 +238,14 @@ function validate() {
   const project = readJson("config/project.json");
   const services = readJson("config/services.json");
   const mediaSources = readJson("config/media-sources.json");
+  const visualBalance = readJson("config/visual-balance.json");
   const shotcraftStyle = readJson("config/shotcraft-style.json");
   const digitalHumanTemplate = readJson("prompts/digital-human-segments.json");
   const visualAssetsTemplate = readJson("prompts/visual-assets.json");
+  const productionBriefTemplate = readJson("prompts/production-brief.json");
+  const sourceInventoryTemplate = readJson("prompts/source-inventory.json");
   const shotcraftPlanTemplate = readJson("prompts/shotcraft-plan.json");
+  const visualDirectionTemplate = readJson("prompts/visual-direction.json");
   const timelineContractTemplate = readJson("prompts/timeline-contract.json");
   const semanticQcTemplate = readJson("prompts/semantic-qc.json");
   const deliveryManifestTemplate = readJson("prompts/delivery-manifest.json");
@@ -194,7 +257,7 @@ function validate() {
   if (project) {
     const expectedGates = ["lint", "validate", "inspect", "preview", "semantic-qc", "manual-playback"];
     const expectedRunTypes = ["smoke-test", "prototype", "production"];
-    if (project.schemaVersion !== 3) fail("config/project.json schemaVersion must be 3");
+    if (project.schemaVersion !== 4) fail("config/project.json schemaVersion must be 4");
     if (JSON.stringify(project.workflow?.qualityGates) !== JSON.stringify(expectedGates)) {
       fail("quality gates must remain lint -> validate -> inspect -> preview -> semantic-qc -> manual-playback");
     }
@@ -219,8 +282,74 @@ function validate() {
     if (project.workflow?.defaultDigitalHumanBackend !== "fish-audio+heygen") fail("default backend must be fish-audio+heygen");
     if (project.workflow?.fallbackDigitalHumanBackend !== "jimeng") fail("fallback backend must be jimeng");
     if (project.workflow?.fallbackRequiresExplicitApproval !== true) fail("fallback must require explicit approval");
-    if (project.workflow?.visualAssetsConfig !== "config/media-sources.json" || project.workflow?.visualAssetsDefaultMode !== "safe-auto") {
+    const startupReads = project.workflow?.startupReads;
+    if (JSON.stringify(startupReads?.required) !== JSON.stringify(["logs/active-checklist.md"])) {
+      fail("startup must require only the active checklist");
+    }
+    if (JSON.stringify(startupReads?.scriptStage) !== JSON.stringify(["brand/script-style.md"])) {
+      fail("script stage must read only brand/script-style.md");
+    }
+    if (JSON.stringify(startupReads?.visualStage) !== JSON.stringify(["brand/visual-style.md"])) {
+      fail("visual stage must read only brand/visual-style.md");
+    }
+    if (JSON.stringify(startupReads?.paidServiceStage) !== JSON.stringify(["config/services.json"])) {
+      fail("paid service stage must read only config/services.json");
+    }
+    if (startupReads?.forbidFullBrandGuideAtStartup !== true || startupReads?.forbidFullConfigReadAtStartup !== true) {
+      fail("startup must not require a full brand-guide or config read");
+    }
+    const backgroundPlates = project.workflow?.backgroundPlates;
+    if (backgroundPlates?.defaultFamily !== "horse-pattern" || backgroundPlates?.defaultPlateId !== "horse-pattern-brown-gold-001") {
+      fail("background plates must default to the single horse-pattern image");
+    }
+    if (backgroundPlates?.requireUseInEachRun !== true) {
+      fail("each run must use the default horse-pattern plate at least once");
+    }
+    const productionContract = project.workflow?.productionContract;
+    if (productionContract?.template !== "prompts/production-brief.json" || productionContract?.sourceInventoryTemplate !== "prompts/source-inventory.json") {
+      fail("project workflow must reference the production brief and source inventory templates");
+    }
+    if (productionContract?.defaultTriggerMeaning !== "phase-a-content-lock-only" || productionContract?.paidAvatarRequiresSeparateApproval !== true || productionContract?.firstUserFacingPreviewMustBeContentComplete !== true) {
+      fail("default video requests must stop at a content-complete Phase A until paid avatar approval");
+    }
+    const twoStage = project.workflow?.twoStageProduction;
+    if (twoStage?.phaseA?.paidAvatarAllowed !== false || twoStage?.phaseB?.finalRenderRequiresResolvedAvatarDecision !== true) {
+      fail("two-stage production must forbid paid avatars in Phase A and resolve the avatar decision before final render");
+    }
+    if (
+      twoStage?.phaseB?.lipsyncOnlyFastPath !== true
+      || twoStage?.phaseB?.skipRerunApprovedContentLockPlayback !== true
+      || twoStage?.phaseB?.skipFullSemanticReplayIfOnlyAvatarSourceChanged !== true
+      || twoStage?.phaseB?.threeStateCheckOnlyWhenLayoutChanged !== true
+      || twoStage?.phaseB?.patchCommand !== "render:patch"
+      || Number(twoStage?.phaseB?.previewContainerDurationToleranceSeconds) !== 0.16
+    ) {
+      fail("Phase B must keep the lipsync-only fast path: one patch command, no replay of approved playback/semantic/three-state, 0.16s container tail tolerance");
+    }
+    if (project.workflow?.visualAssetsConfig !== "config/media-sources.json" || project.workflow?.visualBalanceConfig !== "config/visual-balance.json" || project.workflow?.visualAssetsDefaultMode !== "safe-auto") {
       fail("project workflow must use the safe-auto visual assets configuration");
+    }
+    const visualDirection = project.workflow?.visualDirection;
+    if (visualDirection?.enabled !== true || visualDirection?.skillName !== "video-talkcraft" || visualDirection?.template !== "prompts/visual-direction.json") {
+      fail("project workflow must enable the video-talkcraft visual director");
+    }
+    if (visualDirection?.requiredAfterTimelineLock !== true || visualDirection?.requiredBeforeFirstUserPreview !== true) {
+      fail("visual direction must be planned after the locked timeline and validated before the first user preview");
+    }
+    if (visualDirection?.requiredBeforeAvatarAssetsMotionAndComposition !== false) {
+      fail("visual direction must not block Video.tsx or asset search after the plan exists");
+    }
+    if (visualDirection?.readPolicy !== "selected-cards-only") {
+      fail("visual direction must read only selected recipe cards, not the full catalog");
+    }
+    if (visualDirection?.recipePreference !== "prefer-cards") {
+      fail("visual direction must prefer recipe cards for most shots");
+    }
+    if (visualDirection?.brandVisualStyleOverridesSkillDefaults !== true || visualDirection?.projectPoliciesOverrideSkillDefaults !== true || visualDirection?.onePrimaryRecipeSourcePerShot !== true) {
+      fail("visual direction must preserve project precedence and one primary recipe source per shot");
+    }
+    if (JSON.stringify(visualDirection?.recipeSources) !== JSON.stringify(["remotion-native", "video-shotcraft", "video-talkcraft"])) {
+      fail("visual direction recipe sources are invalid");
     }
     if (project.workflow?.semanticMotion?.enabled !== true || project.workflow?.semanticMotion?.config !== "config/shotcraft-style.json") {
       fail("project workflow must enable the Shotcraft semantic motion configuration");
@@ -258,6 +387,34 @@ function validate() {
     if (delivery?.media?.width !== 1920 || delivery?.media?.height !== 1080 || delivery?.media?.frameRate !== 30 || delivery?.media?.videoCodec !== "h264" || delivery?.media?.pixelFormat !== "yuv420p" || delivery?.media?.audioCodec !== "aac" || delivery?.media?.audioSampleRate !== 48000) {
       fail("publishable delivery media profile must be 1920x1080, 30fps, H.264/yuv420p with AAC 48kHz audio");
     }
+    const previewProfiles = project.workflow?.previewProfiles;
+    if (previewProfiles?.structureDraft) fail("structure-draft is retired; do not keep a downscaled preview profile");
+    const expectedPreviewProfiles = {
+      contentLockReview: { id: "content-lock-review", width: 1920, height: 1080, scale: 1, crf: 18, qualityGateEligible: true, externalBgmPolicy: "required" },
+      finalDelivery: { id: "final-delivery", width: 1920, height: 1080, scale: 1, crf: 18, qualityGateEligible: true, externalBgmPolicy: "required" }
+    };
+    for (const [name, expected] of Object.entries(expectedPreviewProfiles)) {
+      const profile = previewProfiles?.[name];
+      if (!profile) {
+        fail(`missing Remotion preview profile: ${name}`);
+        continue;
+      }
+      for (const [field, value] of Object.entries(expected)) {
+        if (Math.abs(Number(value) - Number(profile[field])) < 0.000001 && typeof value === "number") continue;
+        if (profile[field] !== value) fail(`preview profile ${name}.${field} must be ${value}`);
+      }
+      if (profile.frameRate !== 30 || !Number.isInteger(profile.concurrency) || profile.concurrency < 1) {
+        fail(`preview profile ${name} must use 30fps and positive integer concurrency`);
+      }
+      if (!profile.purpose) fail(`preview profile ${name} requires a purpose`);
+      if (Number(profile.scale) < 1 || Number(profile.height) < 1080) {
+        fail(`preview profile ${name} must stay at full 1920x1080; downscaled drafts are forbidden`);
+      }
+    }
+    if (previewProfiles?.contentLockReview?.userDirectionApprovalEligible !== true || previewProfiles?.contentLockReview?.userContentApprovalEligible !== true || previewProfiles?.contentLockReview?.requiresFullAudioPackage !== true || previewProfiles?.contentLockReview?.requiresResolvedAssets !== true) {
+      fail("content-lock-review must be the content-complete user approval profile");
+    }
+    if (JSON.stringify(previewProfiles?.finalDelivery?.defaultOutputVariants) !== JSON.stringify(["with-bgm"])) fail("final delivery must default to the with-BGM variant only");
     const avatarPolicy = project.workflow?.avatarUsagePolicy;
     if (avatarPolicy?.strategy !== "selective") fail("avatar usage strategy must be selective");
     if (avatarPolicy?.decisionMode !== "gpt-with-hard-limits") fail("avatar decisions must use gpt-with-hard-limits");
@@ -269,14 +426,16 @@ function validate() {
     if (!(Number(avatarPolicy?.targetCoverageRatioMin) >= 0 && Number(avatarPolicy?.targetCoverageRatioMin) <= Number(avatarPolicy?.targetCoverageRatio))) {
       fail("avatar target coverage minimum must be within [0, target]");
     }
-    if (!(Number(avatarPolicy?.targetCoverageRatioMax) >= Number(avatarPolicy?.targetCoverageRatio) && Number(avatarPolicy?.targetCoverageRatioMax) <= 0.5)) {
-      fail("avatar target coverage maximum must be within [target, 0.5]");
+    if (!(Number(avatarPolicy?.targetCoverageRatioMax) >= Number(avatarPolicy?.targetCoverageRatio) && Number(avatarPolicy?.targetCoverageRatioMax) <= 0.25)) {
+      fail("avatar target coverage maximum must be within [target, 0.25]");
     }
-    if (!(Number(avatarPolicy?.maxAvatarSecondsPer60) > 0 && Number(avatarPolicy?.maxAvatarSecondsPer60) <= 30)) {
-      fail("avatar hard limit must be within 1–30 seconds per 60 seconds");
-    }
+    if (avatarPolicy?.hardMaxCoverageRatio !== 0.25) fail("avatar hard coverage cap must be 0.25");
+    if (avatarPolicy?.maxAvatarSecondsPer60 !== 15) fail("avatar hard limit must be 15 seconds per 60 seconds");
     if (Number(avatarPolicy?.targetCoverageRatio) > Number(avatarPolicy?.maxAvatarSecondsPer60) / 60 + 0.0001) {
       fail("avatar target coverage cannot exceed the hard seconds limit");
+    }
+    if (Number(avatarPolicy?.targetCoverageRatioMax) > Number(avatarPolicy?.hardMaxCoverageRatio) + 0.0001) {
+      fail("avatar target coverage maximum cannot exceed the 20% hard cap");
     }
     if (!(Number.isInteger(avatarPolicy?.maxAvatarSegmentsPer60) && avatarPolicy.maxAvatarSegmentsPer60 >= 1 && avatarPolicy.maxAvatarSegmentsPer60 <= 5)) {
       fail("avatar segment limit must be an integer within 1–5 per 60 seconds");
@@ -298,7 +457,21 @@ function validate() {
     ]) {
       if (avatarPolicy?.[requiredFlag] !== true) fail(`avatar policy ${requiredFlag} must remain enabled`);
     }
+    const placeholderPolicy = avatarPolicy?.placeholderPolicy;
+    const expectedPlaceholderModes = ["dynamic-authorized-non-lipsync", "dynamic-cached-lipsync", "static-layout-only", "none"];
+    if (placeholderPolicy?.preferredMode !== "dynamic-authorized-non-lipsync") fail("dynamic non-lipsync video must be the preferred avatar placeholder mode");
+    if (JSON.stringify(placeholderPolicy?.allowedModes) !== JSON.stringify(expectedPlaceholderModes)) fail("avatar placeholder modes are invalid");
+    for (const requiredFlag of ["requireDynamicSourceAudit", "requireDynamicWhenAuthorizedCacheAvailable", "requireIndependentSilentCfrClips", "staticFallbackRequiresReason"]) {
+      if (placeholderPolicy?.[requiredFlag] !== true) fail(`avatar placeholder policy ${requiredFlag} must remain enabled`);
+    }
+    if (placeholderPolicy?.dynamicClipDurationSeconds?.min !== 4 || placeholderPolicy?.dynamicClipDurationSeconds?.max !== 8) {
+      fail("dynamic avatar placeholders must use independent 4–8 second clips");
+    }
+    if (!String(placeholderPolicy?.nonLipSyncDisclosure || "").includes("未对口型")) {
+      fail("dynamic non-lipsync placeholders require a visible disclosure");
+    }
     if (project.workflow?.requireUserPreviewApprovalBeforeFinalRender !== true) fail("preview approval must be required");
+    if (project.workflow?.requireResolvedAvatarDecisionBeforeFinalRender !== true) fail("avatar decision must resolve before final render");
     if (project.workflow?.runStateSourceOfTruth !== "logs/runs/<run-id>/state.json") fail("state.json must remain the run state source of truth");
     if (!(Number(project.workflow?.durationDeviationApprovalThresholdSeconds) > 0)) fail("duration deviation approval threshold must be positive");
     if (project.workflow?.technicalLessonsMayBePromotedBeforeRetrospective !== true) fail("verified technical lessons must be promotable before retrospective");
@@ -306,15 +479,23 @@ function validate() {
   }
 
   if (mediaSources) {
-    if (mediaSources.schemaVersion !== 1) fail("config/media-sources.json schemaVersion must be 1");
+    if (mediaSources.schemaVersion !== 2) fail("config/media-sources.json schemaVersion must be 2");
     if (mediaSources.mode !== "safe-auto" || mediaSources.freeFirst !== true) fail("visual media must default to safe-auto and free-first");
     if (mediaSources.allowArbitraryWebImages !== false) fail("arbitrary web images must remain blocked");
     if (mediaSources.requireLocalFreeze !== true || mediaSources.requireSourcePage !== true || mediaSources.requireLicenseMetadata !== true) {
       fail("visual media must require local freeze, source page, and license metadata");
     }
     if (mediaSources.unknownLicensePolicy !== "reject") fail("unknown visual media licenses must be rejected");
-    if (mediaSources.reviewRequiredBehavior !== "prefer-safe-fallback") fail("unreviewed visual candidates must prefer a safe Remotion fallback");
-    if (mediaSources.selection?.mode !== "automatic-with-guardrails") fail("visual asset selection must use automatic guardrails");
+    if (mediaSources.reviewRequiredBehavior !== "tiered-by-scene-role") fail("visual fallback must be tiered by scene role");
+    if (mediaSources.selection?.mode !== "semantic-review-with-guardrails") fail("visual asset selection must require semantic review with guardrails");
+    if (mediaSources.selection?.requireVisualInspectionBeforeFreeze !== true) fail("visual candidates must be inspected before freeze");
+    if (mediaSources.inspection?.mode !== "thumbnail" || mediaSources.inspection?.maxInspectedCandidatesPerScene !== 2 || mediaSources.inspection?.forbidOriginalPixelView !== true || mediaSources.inspection?.forbidContactSheetBeforeFirstRender !== true || mediaSources.inspection?.forbidCustomCaptureScripts !== true || mediaSources.inspection?.reviewSheet !== "optional") {
+      fail("visual inspection must stay thumbnail-only: 2 candidates per scene, no original-pixel reads, no pre-render contact sheets, no custom capture scripts");
+    }
+    if (mediaSources.search?.maxCandidatesPerProvider !== 2 || mediaSources.search?.maxTotalCandidatesPerScene !== 4) {
+      fail("visual search must stay capped at 2 candidates per provider and 4 per scene");
+    }
+    if (!(Number(mediaSources.selection?.minimumSemanticReviewScore) >= 0 && Number(mediaSources.selection?.minimumSemanticReviewScore) <= 100)) fail("visual semantic review score must be 0–100");
     if (!(Number(mediaSources.selection?.minimumScore) >= 0 && Number(mediaSources.selection?.minimumScore) <= 100)) fail("visual asset minimum score must be 0–100");
     const providerIds = (mediaSources.providers || []).map((provider) => provider.id);
     for (const providerId of ["local-cache", "official", "pexels", "pixabay", "openverse"]) {
@@ -340,6 +521,18 @@ function validate() {
     if (mediaSources.cache?.allowOverwrite !== false || mediaSources.cache?.sha256 !== true) fail("visual cache must refuse overwrite and record sha256");
   }
 
+  if (visualBalance) {
+    if (visualBalance.schemaVersion !== 1 || visualBalance.defaultPreset !== "evidence-led-commentary") fail("visual balance must define the evidence-led-commentary default preset");
+    const preset = visualBalance.presets?.[visualBalance.defaultPreset];
+    if (!preset) fail("visual balance default preset is missing");
+    if (!(Number(preset?.hardMinimums?.realMaterialCoverageRatio) > 0 && Number(preset?.hardMinimums?.realMaterialCoverageRatio) <= 0.6)) fail("real material coverage hard minimum is invalid");
+    if (!(Number(preset?.hardMinimums?.materialNodesPer60Seconds) >= 1)) fail("material node minimum must be positive");
+    if (!(Number(preset?.maximums?.continuousRemotionSeconds) > 0)) fail("maximum continuous Remotion duration must be positive");
+    for (const disposition of ["must-use", "preferred", "reference-only", "exclude"]) {
+      if (!visualBalance.attachmentPolicy?.allowedDispositions?.includes(disposition)) fail(`visual balance attachment policy missing ${disposition}`);
+    }
+  }
+
   if (shotcraftStyle) {
     if (shotcraftStyle.schemaVersion !== 2) fail("config/shotcraft-style.json schemaVersion must be 2");
     if (shotcraftStyle.ownership?.masterTimeline !== "remotion") fail("Shotcraft style config must keep Remotion as master timeline");
@@ -350,6 +543,11 @@ function validate() {
       fail("Remotion must own narration, captions, and music/mix");
     }
     if (!Array.isArray(shotcraftStyle.semanticFamilies) || shotcraftStyle.semanticFamilies.length < 4) fail("Shotcraft style config must define reusable semantic families");
+    if (shotcraftStyle.visualDirector?.skillName !== "video-talkcraft" || shotcraftStyle.visualDirector?.requiredBeforeRecipeResolution !== true || shotcraftStyle.visualDirector?.onePrimaryRecipeSourcePerShot !== true) {
+      fail("Shotcraft style config must route recipe selection through video-talkcraft visual direction");
+    }
+    const recipeLibraryIds = (shotcraftStyle.recipeLibraries || []).map((item) => item.id);
+    if (JSON.stringify(recipeLibraryIds) !== JSON.stringify(["remotion-native", "video-shotcraft", "video-talkcraft"])) fail("motion recipe libraries are invalid");
     if (!(Number(shotcraftStyle.styleEnvelope?.remotionInsertCoverageRatioMax) > 0 && Number(shotcraftStyle.styleEnvelope?.remotionInsertCoverageRatioMax) <= 1)) {
       fail("Remotion shot coverage cap must be within (0, 1]");
     }
@@ -370,8 +568,18 @@ function validate() {
       fail("Shotcraft plan template must wait for the locked measured-audio timeline contract");
     }
     if (!Array.isArray(shotcraftPlanTemplate.shots) || shotcraftPlanTemplate.shots.length !== 0) fail("Shotcraft plan template shots must start empty");
-    for (const field of ["id", "timelineSceneId", "startSeconds", "endSeconds", "spokenText", "visualClaim", "forbiddenMisread", "semanticFamily", "semanticRole", "renderer", "card", "style", "isHero", "selectionReason", "preservedPrinciple", "adaptationNotes", "safeLayout", "transition", "handoff"]) {
+    if (shotcraftPlanTemplate.visualDirectionRef !== "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json") fail("Shotcraft plan template must bind visual-direction.json");
+    for (const field of ["id", "timelineSceneId", "visualDirectionShotId", "startSeconds", "endSeconds", "spokenText", "visualClaim", "forbiddenMisread", "semanticFamily", "semanticRole", "renderer", "card", "style", "isHero", "selectionReason", "preservedPrinciple", "adaptationNotes", "safeLayout", "transition", "handoff"]) {
       if (!shotcraftPlanTemplate.requiredShotFields?.includes(field)) fail(`Shotcraft plan template must document shot field: ${field}`);
+    }
+  }
+
+  if (visualDirectionTemplate) {
+    if (visualDirectionTemplate.schemaVersion !== 1 || visualDirectionTemplate.status !== "pending-timeline-contract") fail("visual direction template must be pending schemaVersion 1");
+    if (visualDirectionTemplate.skillName !== "video-talkcraft" || visualDirectionTemplate.ownership?.masterTimeline !== "remotion" || visualDirectionTemplate.ownership?.captions !== "remotion") fail("visual direction ownership is invalid");
+    if (!Array.isArray(visualDirectionTemplate.shots) || visualDirectionTemplate.shots.length !== 0) fail("visual direction template shots must start empty");
+    for (const field of ["id", "timelineSceneId", "startSeconds", "endSeconds", "primaryVisualJob", "subjectRelay", "planes", "subjectGroupBudget", "emptyQuadrant", "safeLayout", "motionSource", "recipe", "globalSystems", "transition", "sfx", "qaAnchors", "selectionReason"]) {
+      if (!visualDirectionTemplate.requiredShotFields?.includes(field)) fail(`visual direction template must document shot field: ${field}`);
     }
   }
 
@@ -391,10 +599,10 @@ function validate() {
   if (semanticQcTemplate) {
     if (semanticQcTemplate.schemaVersion !== 1 || semanticQcTemplate.status !== "pending-preview") fail("prompts/semantic-qc.json must be a pending schemaVersion 1 report");
     if (!Array.isArray(semanticQcTemplate.shots) || semanticQcTemplate.shots.length !== 0) fail("semantic QC template shots must start empty");
-    for (const checkName of ["sceneCoverage", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "sourceAccuracy"]) {
+    for (const checkName of ["sceneCoverage", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "visualDirectionMatch", "sourceAccuracy"]) {
       if (semanticQcTemplate.checks?.[checkName] !== "pending") fail(`semantic QC template missing pending check: ${checkName}`);
     }
-    for (const field of ["sceneId", "sampleTimestamps", "sampleFrames", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "sourceAccuracy", "notes"]) {
+    for (const field of ["sceneId", "sampleTimestamps", "sampleFrames", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "visualDirectionMatch", "sourceAccuracy", "notes"]) {
       if (!semanticQcTemplate.requiredShotFields?.includes(field)) fail(`semantic QC template must document shot field: ${field}`);
     }
   }
@@ -403,37 +611,79 @@ function validate() {
     if (deliveryManifestTemplate.schemaVersion !== 1 || deliveryManifestTemplate.status !== "pending-final-render") {
       fail("prompts/delivery-manifest.json must be a pending schemaVersion 1 manifest");
     }
-    for (const artifact of ["cover", "subtitles", "publishCopy", "sources", "licenseManifest", "qualityReport"]) {
+    for (const artifact of ["subtitles", "sources", "licenseManifest", "qualityReport"]) {
       if (!deliveryManifestTemplate.artifacts?.[artifact]) fail(`delivery manifest template missing artifact: ${artifact}`);
     }
+    if (deliveryManifestTemplate.artifacts?.cover !== null || deliveryManifestTemplate.artifacts?.publishCopy !== null) fail("delivery manifest template must leave cover and publish copy optional by default");
   }
 
   if (digitalHumanTemplate) {
-    if (digitalHumanTemplate.schemaVersion !== 2) fail("prompts/digital-human-segments.json schemaVersion must be 2");
+    if (digitalHumanTemplate.schemaVersion !== 4) fail("prompts/digital-human-segments.json schemaVersion must be 4");
     if (digitalHumanTemplate.avatarUsagePolicyRef !== "config/project.json#workflow.avatarUsagePolicy") {
       fail("digital-human template must reference the project avatar usage policy");
+    }
+    if (digitalHumanTemplate.selection?.targetCoverageRatioMin !== 0.12 || digitalHumanTemplate.selection?.targetCoverageRatioMax !== 0.25) {
+      fail("digital-human template coverage targets must match the 12%–25% policy");
     }
     if (digitalHumanTemplate.selection?.status !== "pending-measured-audio") fail("digital-human template must wait for measured audio");
     if (digitalHumanTemplate.selection?.localPlaceholderPreview?.status !== "pending") {
       fail("digital-human template placeholder preview must default to pending");
     }
+    const placeholder = digitalHumanTemplate.selection?.localPlaceholderPreview;
+    if (placeholder?.previewTier !== "content-lock-review" || placeholder?.mode !== null) {
+      fail("digital-human template must default to an unselected content-lock-review placeholder mode");
+    }
+    if (placeholder?.dynamicSourceAudit?.status !== "pending" || placeholder?.dynamicSourceAudit?.available !== null) {
+      fail("digital-human template dynamic source audit must start pending");
+    }
+    if (JSON.stringify(placeholder?.dynamicSourceAudit?.searchedRoots) !== JSON.stringify(["assets/video", "logs/previews"])) {
+      fail("digital-human template must audit assets/video and logs/previews for reusable dynamic avatars");
+    }
+    if (!Array.isArray(placeholder?.dynamicSourceAudit?.candidatePaths) || !Array.isArray(placeholder?.sourcePaths)) {
+      fail("digital-human template placeholder candidate and source paths must be arrays");
+    }
+    if (!placeholder?.workingClipProfile || Object.values(placeholder.workingClipProfile).some((value) => value !== null)) {
+      fail("digital-human template working clip profile must start unresolved");
+    }
     if (!Array.isArray(digitalHumanTemplate.segments) || digitalHumanTemplate.segments.length !== 0) {
       fail("digital-human template segments must start empty");
     }
-    for (const field of ["id", "role", "scriptText", "decisionReason", "startSeconds", "endSeconds", "durationSeconds", "audioPath", "status", "outputPath"]) {
+    if (digitalHumanTemplate.avatarDecision?.decision !== "pending" || digitalHumanTemplate.avatarDecision?.status !== "pending") fail("digital-human avatar decision must start pending");
+    for (const field of ["id", "role", "scriptText", "decisionReason", "startSeconds", "endSeconds", "durationSeconds", "audioPath", "alternativeVisual", "status", "outputPath"]) {
       if (!digitalHumanTemplate.requiredSegmentFields?.includes(field)) fail(`digital-human template must document segment field: ${field}`);
     }
   }
 
   if (visualAssetsTemplate) {
-    if (visualAssetsTemplate.schemaVersion !== 1) fail("prompts/visual-assets.json schemaVersion must be 1");
+    if (visualAssetsTemplate.schemaVersion !== 2) fail("prompts/visual-assets.json schemaVersion must be 2");
     if (visualAssetsTemplate.sourceConfig !== "config/media-sources.json") fail("visual asset template must reference config/media-sources.json");
+    if (visualAssetsTemplate.balanceConfig !== "config/visual-balance.json" || visualAssetsTemplate.balancePreset !== "evidence-led-commentary") fail("visual asset template must reference the default visual balance preset");
     if (visualAssetsTemplate.status !== "pending-storyboard" || visualAssetsTemplate.mode !== "safe-auto") {
       fail("visual asset template must start pending-storyboard in safe-auto mode");
     }
     if (!Array.isArray(visualAssetsTemplate.scenes) || visualAssetsTemplate.scenes.length !== 0) fail("visual asset template scenes must start empty");
-    for (const field of ["id", "startSeconds", "endSeconds", "visualType", "decisionReason", "sourcePriority", "motionPreset", "fallback", "candidates", "status"]) {
+    for (const field of ["id", "startSeconds", "endSeconds", "sceneRole", "materialRequirement", "searchRequired", "semanticTarget", "queryVariants", "visualType", "decisionReason", "sourcePriority", "searchAttempts", "motionPreset", "fallback", "semanticReview", "candidates", "status"]) {
       if (!visualAssetsTemplate.requiredSceneFields?.includes(field)) fail(`visual asset template must document scene field: ${field}`);
+    }
+    if (visualAssetsTemplate.balanceReview?.status !== "pending") fail("visual balance review must start pending");
+  }
+
+  if (productionBriefTemplate) {
+    if (productionBriefTemplate.schemaVersion !== 1 || productionBriefTemplate.status !== "pending" || productionBriefTemplate.productionMode !== "two-stage-avatar") fail("production brief template is invalid");
+    if (productionBriefTemplate.phaseA?.userFacingPreviewProfile !== "content-lock-review" || productionBriefTemplate.phaseA?.paidAvatarAllowed !== false) fail("Phase A must use content-lock-review without paid avatar generation");
+    if (JSON.stringify(productionBriefTemplate.phaseA?.onlyProvisionalElements) !== JSON.stringify(["avatar-lip-sync"])) {
+      fail("Phase A may leave only avatar lip-sync provisional; resolution must already be 1080");
+    }
+    if (productionBriefTemplate.audio?.bgm?.required !== true || productionBriefTemplate.audio?.sfx?.mode !== "selective-required") fail("production brief must require BGM and selective SFX");
+    if (productionBriefTemplate.visuals?.visualDirectionRef !== "logs/runs/<run-id>/visual-direction.json" || productionBriefTemplate.visuals?.visualDirectionResolved !== false) fail("production brief must track unresolved visual direction for the current run");
+    if (productionBriefTemplate.delivery?.withBgmRequired !== true || productionBriefTemplate.delivery?.noBgmVariant !== "only-on-explicit-request") fail("production brief must default to with-BGM-only delivery");
+  }
+
+  if (sourceInventoryTemplate) {
+    if (sourceInventoryTemplate.schemaVersion !== 1 || sourceInventoryTemplate.status !== "pending" || !Array.isArray(sourceInventoryTemplate.items) || sourceInventoryTemplate.items.length !== 0) fail("source inventory template must start empty and pending");
+    if (sourceInventoryTemplate.sourceCapture?.expectedUserProvidedCount !== null || sourceInventoryTemplate.sourceCapture?.registeredUserProvidedCount !== 0 || sourceInventoryTemplate.sourceCapture?.complete !== false) fail("source inventory capture summary must start unresolved");
+    for (const field of ["id", "origin", "sourceKind", "originalRef", "disposition", "rightsStatus", "processingStatus", "localFrozenPath", "usageSceneIds", "decisionReason"]) {
+      if (!sourceInventoryTemplate.requiredItemFields?.includes(field)) fail(`source inventory template missing required item field ${field}`);
     }
   }
 
@@ -444,6 +694,15 @@ function validate() {
   if (services) {
     if (services.jimeng?.maxCharactersPerSegment !== 120) fail("Jimeng segment limit must be 120 characters");
     if (services.fishAudio?.speed !== 1) fail("Fish Audio default speed must be 1.0x");
+    if (services.localWhisper?.command !== "node scripts/fish-transcribe-run.mjs") fail("local Whisper must use scripts/fish-transcribe-run.mjs");
+    if (services.localWhisper?.segmentTimeoutMsMin !== 180000) fail("local Whisper segment timeout floor must be 180000 ms");
+    if (services.localWhisper?.segmentTimeoutMsPerAudioSecond !== 8000) fail("local Whisper must budget 8000 ms per audio second");
+    if (services.localWhisper?.maxRetries !== 1) fail("local Whisper must retry a hung segment exactly once");
+    if (services.localWhisper?.heartbeatMs !== 30000) fail("local Whisper must emit a heartbeat every 30 seconds");
+    if (services.localWhisper?.allowSilentHang !== false) fail("local Whisper must not allow silent hangs");
+    if (services.localWhisper?.unattendedContinue !== true) fail("local Whisper must continue unattended after a segment fallback");
+    if (services.localWhisper?.onExhaustedRetries !== "duration-weighted-script-fallback") fail("local Whisper must fall back to duration-weighted script timing");
+    if (services.localWhisper?.consecutiveExhaustedBeforeSkipRemaining !== 2) fail("local Whisper must skip remaining ASR after 2 exhausted segments");
     if (services.heygen?.voiceSource !== "external-audio-only") fail("HeyGen must use external audio only");
     if (services.visualAssets?.enabled !== true || services.visualAssets?.mode !== "safe-auto") fail("safe-auto visual assets service must be enabled");
     if (services.visualAssets?.config !== "config/media-sources.json") fail("visual assets service must reference config/media-sources.json");
@@ -467,19 +726,36 @@ function validate() {
   }
 
   if (runStateTemplate) {
-    if (runStateTemplate.schemaVersion !== 3) fail("prompts/run-state.json schemaVersion must be 3");
+    if (runStateTemplate.schemaVersion !== 4) fail("prompts/run-state.json schemaVersion must be 4");
     if (runStateTemplate.runType !== "production") fail("run state template must default to production");
     if (runStateTemplate.sourceMode !== "digital-human-generated") fail("run state template must default to digital-human-generated");
     if (runStateTemplate.generationPlan?.avatarUsagePolicyRef !== "config/project.json#workflow.avatarUsagePolicy") {
       fail("run state template must reference the project avatar usage policy");
     }
+    if (runStateTemplate.generationPlan?.previewProfilesRef !== "config/project.json#workflow.previewProfiles") {
+      fail("run state template must reference the project preview profiles");
+    }
+    if (runStateTemplate.generationPlan?.structureDraft) {
+      fail("run state template must not schedule a structure-draft render");
+    }
+    if (runStateTemplate.generationPlan?.contentLockReview?.profile !== "content-lock-review" || runStateTemplate.generationPlan?.contentLockReview?.status !== "pending") {
+      fail("run state template content lock review must start pending with the content-lock-review profile");
+    }
+    if (!String(runStateTemplate.generationPlan?.contentLockReview?.path || "").endsWith("content-lock-review-1080p.mp4")) {
+      fail("run state template content lock review must target the 1080p preview path");
+    }
+    if (runStateTemplate.generationPlan?.productionBriefRef !== "logs/runs/YYYY-MM-DD_<topic-slug>_vN/production-brief.json") fail("run state template must reference the run production brief");
+    if (runStateTemplate.generationPlan?.sourceInventoryRef !== "logs/runs/YYYY-MM-DD_<topic-slug>_vN/source-inventory.json") fail("run state template must reference the run source inventory");
+    if (runStateTemplate.generationPlan?.visualDirectionRef !== "logs/runs/YYYY-MM-DD_<topic-slug>_vN/visual-direction.json") fail("run state template must reference the run visual direction");
+    if (runStateTemplate.generationPlan?.avatarDecision?.decision !== "pending") fail("run state template avatar decision must start pending");
     if (runStateTemplate.generationPlan?.avatarSelectionStatus !== "pending-measured-audio") {
       fail("run state template avatar selection must wait for measured audio");
     }
-    for (const stageName of ["masterMedia", "timelineContract", "semanticReview", "deliveryPackaging"]) {
+    for (const stageName of ["productionContract", "sourceIntake", "masterMedia", "timelineContract", "semanticReview", "contentLockPreview", "contentLockApproval", "avatarDecision", "deliveryPackaging"]) {
       if (runStateTemplate.stages?.[stageName]?.status !== "pending") fail(`run state template ${stageName} stage must start pending`);
     }
     if (runStateTemplate.stages?.visualAssets?.status !== "pending") fail("run state template visualAssets stage must start pending");
+    if (runStateTemplate.stages?.visualDirection?.status !== "pending") fail("run state template visualDirection stage must start pending");
     const editBranch = runStateTemplate.branches?.realFootageEdit;
     if (editBranch?.enabled !== false) fail("run state template realFootageEdit branch must default to disabled");
     for (const stageName of ["sourceImport", "wordTranscription", "editStrategyApproval", "roughCut", "cutPointQc"]) {
@@ -487,10 +763,10 @@ function validate() {
     }
     if (runStateTemplate.stages?.qualityGates?.checks?.remotionCheck !== "pending") fail("run state template remotionCheck must start pending");
     if (runStateTemplate.stages?.qualityGates?.checks?.hyperframesCheck !== "skipped") fail("run state template hyperframesCheck must default to skipped");
-    for (const checkName of ["previewRendered", "projectLint", "projectValidate", "mediaInspect", "previewFrames", "manualPlaybackAt1x"]) {
+    for (const checkName of ["previewRendered", "projectLint", "projectValidate", "mediaInspect", "previewFrames", "audioPackage", "sourceDisposition", "visualBalance", "semanticAssetReview", "visualDirectionPlan", "manualPlaybackAt1x"]) {
       if (runStateTemplate.stages?.qualityGates?.checks?.[checkName] !== "pending") fail(`run state template missing pending quality gate: ${checkName}`);
     }
-    for (const checkName of ["sceneCoverage", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "sourceAccuracy"]) {
+    for (const checkName of ["sceneCoverage", "semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "visualDirectionMatch", "sourceAccuracy"]) {
       if (runStateTemplate.stages?.semanticReview?.checks?.[checkName] !== "pending") fail(`run state template missing pending semantic check: ${checkName}`);
     }
     for (const checkName of ["mediaInspect", "fullDecode", "videoSpec", "audioLoudness", "contentHash"]) {
@@ -512,10 +788,11 @@ function validate() {
 
   const remotionTemplate = readJson("remotion/project-template.json");
   if (remotionTemplate) {
-    if (remotionTemplate.schemaVersion !== 3) fail("remotion/project-template.json schemaVersion must be 3");
+    if (remotionTemplate.schemaVersion !== 4) fail("remotion/project-template.json schemaVersion must be 4");
     if (remotionTemplate.engine !== "remotion") fail("Remotion project template must declare engine remotion");
     if (remotionTemplate.runType !== "production") fail("Remotion project template must default to production");
     if (remotionTemplate.timelineContractRef !== "logs/runs/<run-id>/timeline-contract.json") fail("Remotion project template must bind the run timeline contract");
+    if (remotionTemplate.visualDirectionRef !== "logs/runs/<run-id>/visual-direction.json") fail("Remotion project template must bind the run visual direction");
     if (!("masterMediaSha256" in remotionTemplate) || !("transcriptSha256" in remotionTemplate)) fail("Remotion project template must bind master-media and transcript hashes");
     if (remotionTemplate.projectPath !== "remotion/<run-id>" || remotionTemplate.entryPath !== "remotion/<run-id>/src/index.ts") {
       fail("Remotion project template must use remotion/<run-id> paths");
@@ -525,9 +802,37 @@ function validate() {
     if (!Array.isArray(remotionTemplate.timeline?.tracks?.broll)) fail("Remotion project template must include a broll track");
     if (!Array.isArray(remotionTemplate.timeline?.tracks?.shotcraft)) fail("Remotion project template must include a shotcraft track");
     if (remotionTemplate.quality?.semanticReview !== "pending") fail("Remotion project template must include semantic review");
+    if (remotionTemplate.quality?.visualDirectionMatch !== "pending") fail("Remotion project template must include visual direction review");
     if (remotionTemplate.quality?.remotionCheck !== "pending") fail("Remotion project template remotionCheck must start pending");
+    if (remotionTemplate.render?.profilesRef !== "config/project.json#workflow.previewProfiles") fail("Remotion project template must reference the preview profiles");
+    if (remotionTemplate.render?.structureDraft) {
+      fail("Remotion project template must not include a structure-draft render");
+    }
+    if (remotionTemplate.render?.contentLockReview?.profile !== "content-lock-review" || remotionTemplate.render?.contentLockReview?.status !== "pending") {
+      fail("Remotion project template must include the pending 1080p content lock review");
+    }
+    if (!String(remotionTemplate.render?.contentLockReview?.path || "").endsWith("content-lock-review-1080p.mp4")) {
+      fail("Remotion project template content lock review must target the 1080p preview path");
+    }
     if (remotionTemplate.render?.finalPath !== "output/<run-id>/video.mp4") fail("Remotion final path must use the publishable delivery directory");
+    if (remotionTemplate.render?.finalOutputVariant !== "with-bgm") fail("Remotion project template must default to a with-BGM final");
+    if (remotionTemplate.render?.optionalNoBgmPath !== null) fail("Remotion project template must not predeclare a no-BGM delivery unless explicitly requested");
   }
+
+  const remotionPackageTemplate = readJson("remotion/package-template.json");
+  if (remotionPackageTemplate) {
+    if (remotionPackageTemplate.private !== true || remotionPackageTemplate.type !== "module") {
+      fail("remotion/package-template.json must be a private ESM Remotion package");
+    }
+    if (!remotionPackageTemplate.scripts?.studio || !remotionPackageTemplate.scripts?.lint) {
+      fail("remotion/package-template.json must include studio and lint scripts");
+    }
+    if (Object.keys(remotionPackageTemplate.scripts || {}).some((name) => String(name).startsWith("render"))) {
+      fail("remotion/package-template.json must not include render scripts; use npm run render:profile from video-agent/");
+    }
+    assertRemotionPackageScriptsAreFullRes("remotion/package-template.json", remotionPackageTemplate);
+  }
+  assertCurrentRemotionProjectsHaveFullResScripts();
 
   const envExample = readFileSync(join(projectRoot, ".env.example"), "utf8");
   for (const variable of ["OPENAI_API_KEY", "HEYGEN_API_KEY", "HEYGEN_AVATAR_ID", "FISH_API_KEY", "FISH_VOICE_ID", "FISH_MODEL", "ELEVENLABS_API_KEY", "PEXELS_API_KEY", "PIXABAY_API_KEY", "OPENVERSE_CLIENT_ID", "OPENVERSE_CLIENT_SECRET"]) {
@@ -662,6 +967,8 @@ function validateTimelineContractForRun(runId, state, directory, requireLocked) 
   return contract;
 }
 
+const previewContainerDurationToleranceSeconds = 0.16;
+
 const semanticCheckNames = [
   "sceneCoverage",
   "semanticAlignment",
@@ -688,11 +995,14 @@ function validateSemanticQcForRun(runId, state, directory, contract) {
   if (report.schemaVersion !== 1 || report.runId !== runId || report.status !== "passed") fail(`run ${runId} semantic QC identity or status is invalid`);
   const expectedContractRef = `logs/runs/${runId}/timeline-contract.json`;
   if (report.timelineContractRef !== expectedContractRef) fail(`run ${runId} semantic QC must reference ${expectedContractRef}`);
+  const hasVisualDirection = Boolean(state.stages?.visualDirection);
+  if (hasVisualDirection && report.visualDirectionRef !== `logs/runs/${runId}/visual-direction.json`) fail(`run ${runId} semantic QC must reference visual-direction.json`);
   if (!projectFileExists(report.preview?.path) || !isSha256(report.preview?.sha256)) fail(`run ${runId} semantic QC requires the reviewed preview and SHA-256`);
   else if (sha256File(safeProjectPath(report.preview.path)) !== report.preview.sha256) fail(`run ${runId} semantic QC preview hash is stale`);
   if (report.preview?.path !== state.stages?.qualityGates?.previewMedia) fail(`run ${runId} semantic QC must review the quality-gate preview`);
-  if (Math.abs(Number(report.preview?.durationSeconds) - Number(contract?.timeline?.durationSeconds)) > 0.08) fail(`run ${runId} semantic QC preview duration must match the locked timeline`);
-  for (const checkName of semanticCheckNames) {
+  if (Math.abs(Number(report.preview?.durationSeconds) - Number(contract?.timeline?.durationSeconds)) > previewContainerDurationToleranceSeconds) fail(`run ${runId} semantic QC preview duration must match the locked timeline`);
+  const requiredSemanticCheckNames = hasVisualDirection ? [...semanticCheckNames, "visualDirectionMatch"] : semanticCheckNames;
+  for (const checkName of requiredSemanticCheckNames) {
     if (report.checks?.[checkName] !== "succeeded") fail(`run ${runId} semantic QC ${checkName} must succeed`);
     if (stage.checks?.[checkName] !== report.checks?.[checkName]) fail(`run ${runId} state semantic check ${checkName} must match semantic-qc.json`);
   }
@@ -720,7 +1030,10 @@ function validateSemanticQcForRun(runId, state, directory, contract) {
     if ((shot.sampleTimestamps || []).some((value, index) => Math.abs(Number(value) - expectedTimestamps[index]) > 0.05)) {
       fail(`run ${runId} semantic QC ${shot.sceneId} samples must represent entry, midpoint, and exit`);
     }
-    for (const checkName of ["semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "sourceAccuracy"]) {
+    const shotCheckNames = hasVisualDirection
+      ? ["semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "visualDirectionMatch", "sourceAccuracy"]
+      : ["semanticAlignment", "forbiddenMisread", "avatarOcclusion", "captionSafeArea", "bakedTextOcr", "transitionContinuity", "sourceAccuracy"];
+    for (const checkName of shotCheckNames) {
       if (shot[checkName] !== "succeeded") fail(`run ${runId} semantic QC ${shot.sceneId}.${checkName} must succeed`);
     }
   }
@@ -799,9 +1112,103 @@ function loadAvatarPlan(directory, runId) {
   }
 }
 
+function validateLocalPlaceholderPreview(runId, plan, selection, policy, allowNoAvatar) {
+  const placeholder = selection.localPlaceholderPreview || {};
+  if (placeholder.status !== "succeeded" || !projectFileExists(placeholder.path)) {
+    fail(`run ${runId} requires a completed local placeholder preview`);
+    return;
+  }
+
+  // Schema 2 plans remain valid as historical runs. Schemas 3 and 4 turn the
+  // preferred dynamic placeholder behavior into an auditable contract.
+  if (![3, 4].includes(plan.schemaVersion)) return;
+
+  const placeholderPolicy = policy.placeholderPolicy || {};
+  const allowedModes = new Set(placeholderPolicy.allowedModes || []);
+  const mode = placeholder.mode;
+  const expectedTier = plan.schemaVersion === 4 ? "content-lock-review" : "structure-draft";
+  if (placeholder.previewTier !== expectedTier) fail(`run ${runId} local avatar placeholder must use the ${expectedTier} preview tier`);
+  if (!allowedModes.has(mode)) fail(`run ${runId} has invalid avatar placeholder mode: ${mode}`);
+
+  const audit = placeholder.dynamicSourceAudit || {};
+  if (placeholderPolicy.requireDynamicSourceAudit === true) {
+    if (audit.status !== "succeeded" || typeof audit.available !== "boolean" || !audit.checkedAt) {
+      fail(`run ${runId} requires a completed dynamic avatar source audit`);
+    }
+    for (const root of ["assets/video", "logs/previews"]) {
+      if (!Array.isArray(audit.searchedRoots) || !audit.searchedRoots.includes(root)) {
+        fail(`run ${runId} dynamic avatar source audit must search ${root}`);
+      }
+    }
+    if (!Array.isArray(audit.candidatePaths)) fail(`run ${runId} dynamic avatar source audit candidatePaths must be an array`);
+    if (audit.available === true && (audit.candidatePaths.length === 0 || !audit.candidatePaths.some(projectFileExists))) {
+      fail(`run ${runId} reports an available dynamic avatar source without a local candidate`);
+    }
+  }
+
+  if (allowNoAvatar && mode === "none") return;
+  if (mode === "none") fail(`run ${runId} cannot use placeholder mode none when avatar segments are selected`);
+
+  const dynamicModes = new Set(["dynamic-authorized-non-lipsync", "dynamic-cached-lipsync"]);
+  const sourcePaths = Array.isArray(placeholder.sourcePaths) ? placeholder.sourcePaths : [];
+  if (sourcePaths.length === 0 || sourcePaths.some((path) => !projectFileExists(path))) {
+    fail(`run ${runId} avatar placeholder requires valid local sourcePaths`);
+  }
+
+  if (audit.available === true && placeholderPolicy.requireDynamicWhenAuthorizedCacheAvailable === true && !dynamicModes.has(mode)) {
+    fail(`run ${runId} found an authorized dynamic avatar source and may not fall back to a static image`);
+  }
+
+  if (dynamicModes.has(mode)) {
+    if (audit.available !== true) fail(`run ${runId} dynamic avatar placeholder requires an audit-confirmed dynamic source`);
+    const clipProfile = placeholder.workingClipProfile || {};
+    if (placeholderPolicy.requireIndependentSilentCfrClips === true && (
+      clipProfile.videoOnly !== true
+      || clipProfile.cfr !== true
+      || Number(clipProfile.frameRate) !== 30
+      || clipProfile.eachStartsAtZero !== true
+      || clipProfile.durationRangePassed !== true
+    )) {
+      fail(`run ${runId} dynamic avatar placeholders must be independent silent CFR30 clips starting at zero and passing the 4–8 second duration check`);
+    }
+    if (mode === "dynamic-authorized-non-lipsync" && placeholder.visibleDisclosure !== placeholderPolicy.nonLipSyncDisclosure) {
+      fail(`run ${runId} dynamic non-lipsync placeholder must visibly disclose: ${placeholderPolicy.nonLipSyncDisclosure}`);
+    }
+    for (const sourcePath of sourcePaths) {
+      try {
+        const probe = runProbe(safeProjectPath(sourcePath));
+        const duration = Number(probe.format?.duration || 0);
+        const videoStreams = (probe.streams || []).filter((stream) => stream.codec_type === "video");
+        const audioStreams = (probe.streams || []).filter((stream) => stream.codec_type === "audio");
+        const [avgNumerator, avgDenominator] = String(videoStreams[0]?.avg_frame_rate || "0/1").split("/").map(Number);
+        const [realNumerator, realDenominator] = String(videoStreams[0]?.r_frame_rate || "0/1").split("/").map(Number);
+        const averageFrameRate = avgDenominator ? avgNumerator / avgDenominator : 0;
+        const realFrameRate = realDenominator ? realNumerator / realDenominator : 0;
+        const minSeconds = Number(placeholderPolicy.dynamicClipDurationSeconds?.min);
+        const maxSeconds = Number(placeholderPolicy.dynamicClipDurationSeconds?.max);
+        if (videoStreams.length !== 1 || audioStreams.length !== 0) {
+          fail(`run ${runId} dynamic avatar working clip must contain one video stream and no audio: ${sourcePath}`);
+        }
+        if (Math.abs(averageFrameRate - 30) > 0.01 || Math.abs(realFrameRate - 30) > 0.01 || duration < minSeconds - 0.05 || duration > maxSeconds + 0.05) {
+          fail(`run ${runId} dynamic avatar working clip must be CFR30 and ${minSeconds}–${maxSeconds}s: ${sourcePath}`);
+        }
+      } catch (error) {
+        fail(`run ${runId} could not inspect dynamic avatar working clip ${sourcePath}: ${error.message}`);
+      }
+    }
+  }
+
+  if (mode === "static-layout-only") {
+    if (audit.available !== false) fail(`run ${runId} static avatar fallback requires a completed audit with no dynamic source available`);
+    if (placeholderPolicy.staticFallbackRequiresReason === true && !String(placeholder.staticFallbackReason || "").trim()) {
+      fail(`run ${runId} static avatar fallback requires an explicit reason`);
+    }
+  }
+}
+
 function validateAvatarPlan(runId, plan, requireReady) {
   if (!plan) return;
-  if (plan.schemaVersion !== 2) fail(`run ${runId} digital-human-segments.json schemaVersion must be 2`);
+  if (![2, 3, 4].includes(plan.schemaVersion)) fail(`run ${runId} digital-human-segments.json schemaVersion must be 2, 3, or 4`);
   if (plan.avatarUsagePolicyRef !== "config/project.json#workflow.avatarUsagePolicy") {
     fail(`run ${runId} avatar plan must reference the project avatar usage policy`);
   }
@@ -836,10 +1243,7 @@ function validateAvatarPlan(runId, plan, requireReady) {
       && selection.policyStatus === "pass";
     if (!zeroPlan) fail(`run ${runId} not-needed avatar selection must contain measured audio and zero selected segments`);
     if (policy.requireLocalPlaceholderPreview === true) {
-      const placeholder = selection.localPlaceholderPreview || {};
-      if (placeholder.status !== "succeeded" || !projectFileExists(placeholder.path)) {
-        fail(`run ${runId} requires a completed local placeholder preview even when GPT selects no avatar segments`);
-      }
+      validateLocalPlaceholderPreview(runId, plan, selection, policy, true);
     }
     return;
   }
@@ -858,6 +1262,7 @@ function validateAvatarPlan(runId, plan, requireReady) {
     const end = Number(segment.endSeconds);
     const duration = Number(segment.durationSeconds);
     if (!segment.id || !segment.role || !segment.scriptText) fail(`run ${runId} avatar segment is missing id, role, or scriptText`);
+    if (plan.schemaVersion === 4 && !segment.alternativeVisual) fail(`run ${runId} avatar segment ${segment.id || "unknown"} requires a planned alternative visual before content lock`);
     if (policy.requireDecisionReason === true && !segment.decisionReason) fail(`run ${runId} avatar segment ${segment.id || "unknown"} lacks a decision reason`);
     if (!(start >= 0 && end > start && duration > 0)) fail(`run ${runId} avatar segment ${segment.id || "unknown"} has invalid timing`);
     if (Math.abs((end - start) - duration) > 0.05) fail(`run ${runId} avatar segment ${segment.id || "unknown"} duration does not match its range`);
@@ -882,10 +1287,7 @@ function validateAvatarPlan(runId, plan, requireReady) {
   if (!exceedsPolicy && selection.policyStatus !== "pass") fail(`run ${runId} avatar plan is within limits and policyStatus must be pass`);
 
   if (policy.requireLocalPlaceholderPreview === true) {
-    const placeholder = selection.localPlaceholderPreview || {};
-    if (placeholder.status !== "succeeded" || !projectFileExists(placeholder.path)) {
-      fail(`run ${runId} requires a completed local placeholder preview before paid avatar generation`);
-    }
+    validateLocalPlaceholderPreview(runId, plan, selection, policy, false);
   }
 }
 
@@ -930,7 +1332,8 @@ function validateRun(runId) {
   if (!existsSync(directory) || !statSync(directory).isDirectory()) throw new Error(`run directory not found: logs/runs/${runId}`);
 
   const state = readRunState(runId);
-  const usesPublishableContract = state.schemaVersion === 3;
+  const usesPublishableContract = [3, 4].includes(state.schemaVersion);
+  const usesTwoStageContract = state.schemaVersion === 4;
   const sourceMode = state.sourceMode || "digital-human-generated";
   const requiredRunFiles = [
     "state.json",
@@ -943,15 +1346,29 @@ function validateRun(runId) {
   ];
   if (sourceMode === "digital-human-generated") requiredRunFiles.push("script.md", "digital-human-segments.json");
   if (state.stages?.visualAssets) requiredRunFiles.push("visual-assets.json", "asset-manifest.json");
+  if (state.stages?.visualDirection) requiredRunFiles.push("visual-direction.json");
   if (state.stages?.motionDesign) requiredRunFiles.push("shotcraft-plan.json");
   if (usesPublishableContract) requiredRunFiles.push("timeline-contract.json");
+  if (usesTwoStageContract) requiredRunFiles.push("production-brief.json", "source-inventory.json");
   for (const name of requiredRunFiles) {
     const absolutePath = join(directory, name);
     if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) fail(`run ${runId} missing file: ${name}`);
   }
 
-  if (![2, 3].includes(state.schemaVersion)) fail(`run ${runId} schemaVersion must be 2 or 3`);
+  if (![2, 3, 4].includes(state.schemaVersion)) fail(`run ${runId} schemaVersion must be 2, 3, or 4`);
   if (state.runId !== runId) fail(`run ${runId} state.runId does not match directory`);
+  if (runDateOnOrAfter(runId, state, FULL_RES_RENDER_POLICY_START)) {
+    const remotionPackageRel = `remotion/${runId}/package.json`;
+    const compositionPkg = state.stages?.composition?.projectPath;
+    const candidates = [remotionPackageRel];
+    if (typeof compositionPkg === "string" && compositionPkg.endsWith("package.json")) candidates.push(compositionPkg);
+    for (const relativePath of [...new Set(candidates)]) {
+      const absolutePath = join(projectRoot, relativePath);
+      if (!existsSync(absolutePath) || !statSync(absolutePath).isFile()) continue;
+      const packageJson = readJson(relativePath);
+      if (packageJson) assertRemotionPackageScriptsAreFullRes(`run ${runId} ${relativePath}`, packageJson);
+    }
+  }
   if (!allowedRunTypes.has(state.runType)) fail(`run ${runId} has invalid runType: ${state.runType}`);
   if (!allowedSourceModes.has(sourceMode)) fail(`run ${runId} has invalid sourceMode: ${sourceMode}`);
   if (!state.stages || typeof state.stages !== "object") fail(`run ${runId} has no stages object`);
@@ -962,8 +1379,15 @@ function validateRun(runId) {
 
   if (usesPublishableContract) {
     for (const stageName of ["masterMedia", "timelineContract", "semanticReview", "deliveryPackaging"]) {
-      if (!state.stages?.[stageName]) fail(`run ${runId} schemaVersion 3 requires stage ${stageName}`);
+      if (!state.stages?.[stageName]) fail(`run ${runId} schemaVersion ${state.schemaVersion} requires stage ${stageName}`);
     }
+  }
+  if (usesTwoStageContract) {
+    for (const stageName of ["productionContract", "sourceIntake", "contentLockPreview", "contentLockApproval", "avatarDecision"]) {
+      if (!state.stages?.[stageName]) fail(`run ${runId} schemaVersion 4 requires stage ${stageName}`);
+    }
+    const contractResult = spawnSync(process.execPath, [join(projectRoot, "scripts", "production-contract.mjs"), "validate", "--run", runId], {encoding: "utf8"});
+    if (contractResult.status !== 0) fail(`run ${runId} production contract failed: ${(contractResult.stderr || contractResult.stdout).trim()}`);
   }
 
   const editBranch = state.branches?.realFootageEdit;
@@ -1053,11 +1477,15 @@ function validateRun(runId) {
   const contractRequired = usesPublishableContract && [
     "succeeded"
   ].includes(state.stages?.timelineContract?.status);
-  const downstreamStarted = usesPublishableContract && ["avatarSegments", "visualAssets", "motionDesign", "mediaGeneration", "composition", "qualityGates", "semanticReview", "previewApproval", "finalRender", "deliveryPackaging"]
+  const downstreamStarted = usesPublishableContract && ["avatarSegments", "visualAssets", "motionDesign", "mediaGeneration", "composition", "qualityGates", "semanticReview", "previewApproval", "contentLockPreview", "contentLockApproval", "avatarDecision", "finalRender", "deliveryPackaging"]
     .some((stageName) => new Set(["running", "succeeded"]).has(state.stages?.[stageName]?.status));
   const timelineContract = usesPublishableContract
     ? validateTimelineContractForRun(runId, state, directory, contractRequired || downstreamStarted)
     : null;
+  if (state.stages?.visualDirection) {
+    const result = spawnSync(process.execPath, [join(projectRoot, "scripts", "visual-direction.mjs"), "validate", "--run", runId], {encoding: "utf8"});
+    if (result.status !== 0) fail(`run ${runId} visual direction validation failed: ${(result.stderr || result.stdout).trim()}`);
+  }
   if (usesPublishableContract && state.stages?.masterMedia?.status === "succeeded") {
     const master = state.stages.masterMedia;
     if (!projectFileExists(master.path) || !isSha256(master.sha256)) fail(`run ${runId} succeeded masterMedia requires a local file and SHA-256`);
@@ -1105,11 +1533,14 @@ function validateRun(runId) {
 
   const gates = state.stages?.qualityGates;
   if (gates) {
-    for (const checkName of requiredGateChecks) {
+    const gateChecks = usesTwoStageContract
+      ? [...requiredGateChecks, "audioPackage", "sourceDisposition", "visualBalance", "semanticAssetReview", ...(state.stages?.visualDirection ? ["visualDirectionPlan"] : [])]
+      : requiredGateChecks;
+    for (const checkName of gateChecks) {
       if (!allowedStatuses.has(gates.checks?.[checkName])) fail(`run ${runId} quality gate ${checkName} has invalid or missing status`);
     }
     if (gates.status === "succeeded") {
-      for (const checkName of requiredGateChecks) {
+      for (const checkName of gateChecks) {
         if (!new Set(["succeeded", "skipped"]).has(gates.checks?.[checkName])) {
           fail(`run ${runId} qualityGates succeeded while ${checkName} is ${gates.checks?.[checkName]}`);
         }
@@ -1130,11 +1561,11 @@ function validateRun(runId) {
 
   if (usesPublishableContract) validateSemanticQcForRun(runId, state, directory, timelineContract);
 
-  const approval = state.stages?.previewApproval;
+  const approval = usesTwoStageContract ? state.stages?.contentLockApproval : state.stages?.previewApproval;
   if (approval?.status === "succeeded") {
     if (state.stages?.qualityGates?.status !== "succeeded") fail(`run ${runId} preview approval cannot succeed before technical quality gates`);
     if (usesPublishableContract && state.stages?.semanticReview?.status !== "succeeded") fail(`run ${runId} preview approval cannot succeed before semantic review`);
-    if (!approval.approvedAt || !approval.approvalScope) fail(`run ${runId} previewApproval succeeded without approvedAt and approvalScope`);
+    if (!approval.approvedAt || !approval.approvalScope) fail(`run ${runId} ${usesTwoStageContract ? "contentLockApproval" : "previewApproval"} succeeded without approvedAt and approvalScope`);
     if (state.duration?.approvalRequired === true && (!state.duration.approvedAt || !state.duration.approvalScope)) {
       fail(`run ${runId} preview approved without explicit duration deviation approval`);
     }
@@ -1142,7 +1573,10 @@ function validateRun(runId) {
 
   const finalRender = state.stages?.finalRender;
   if (finalRender?.status === "succeeded") {
-    if (state.stages?.previewApproval?.status !== "succeeded") fail(`run ${runId} final render cannot succeed before preview approval`);
+    const approvalStage = usesTwoStageContract ? state.stages?.contentLockApproval : state.stages?.previewApproval;
+    if (approvalStage?.status !== "succeeded") fail(`run ${runId} final render cannot succeed before ${usesTwoStageContract ? "content lock" : "preview"} approval`);
+    if (usesTwoStageContract && state.stages?.avatarDecision?.status !== "succeeded") fail(`run ${runId} final render cannot succeed before the avatar decision is resolved`);
+    if (usesTwoStageContract && finalRender.outputVariant !== "with-bgm") fail(`run ${runId} default final render must use outputVariant=with-bgm`);
     if (!projectFileExists(finalRender.finalPath)) fail(`run ${runId} finalRender succeeded but finalPath is missing`);
     const finalCheckNames = usesPublishableContract
       ? ["mediaInspect", "fullDecode", "videoSpec", "audioLoudness", "contentHash"]
@@ -1205,7 +1639,7 @@ function showStatus() {
 function runProbe(mediaPath) {
   const result = spawnSync(
     "ffprobe",
-    ["-v", "error", "-show_entries", "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,avg_frame_rate,pix_fmt,sample_rate,channels", "-of", "json", mediaPath],
+    ["-v", "error", "-show_entries", "format=duration,format_name,size:stream=index,codec_type,codec_name,width,height,avg_frame_rate,r_frame_rate,pix_fmt,sample_rate,channels", "-of", "json", mediaPath],
     { encoding: "utf8" }
   );
   if (result.error) throw new Error(`ffprobe unavailable: ${result.error.message}`);
@@ -1213,7 +1647,22 @@ function runProbe(mediaPath) {
   return JSON.parse(result.stdout);
 }
 
-function inspectMedia(mediaArg, quiet = false) {
+function resolveMediaProfile(project, profileId = "final-delivery") {
+  const profiles = Object.values(project?.workflow?.previewProfiles || {});
+  const previewProfile = profiles.find((profile) => profile?.id === profileId);
+  if (previewProfile) {
+    return {
+      ...project?.workflow?.publishableDelivery?.media,
+      width: previewProfile.width,
+      height: previewProfile.height,
+      frameRate: previewProfile.frameRate
+    };
+  }
+  if (profileId === "final-delivery") return project?.workflow?.publishableDelivery?.media;
+  throw new Error(`unknown media profile: ${profileId}`);
+}
+
+function inspectMedia(mediaArg, quiet = false, profileId = "final-delivery") {
   if (!mediaArg) throw new Error("media path required; use: npm run inspect -- <preview-media>");
   const mediaPath = resolve(projectRoot, mediaArg);
   const probe = runProbe(mediaPath);
@@ -1224,7 +1673,7 @@ function inspectMedia(mediaArg, quiet = false) {
   if (videoStreams.length === 0) throw new Error("no video stream found");
   if (audioStreams.length === 0) throw new Error("no audio stream found");
   const project = readJson("config/project.json");
-  const profile = project?.workflow?.publishableDelivery?.media;
+  const profile = resolveMediaProfile(project, profileId);
   const video = videoStreams[0];
   const audio = audioStreams[0];
   const fpsParts = String(video.avg_frame_rate || "0/1").split("/").map(Number);
@@ -1235,12 +1684,12 @@ function inspectMedia(mediaArg, quiet = false) {
     if (video.codec_name !== profile.videoCodec || video.pix_fmt !== profile.pixelFormat) throw new Error(`expected ${profile.videoCodec}/${profile.pixelFormat}, got ${video.codec_name}/${video.pix_fmt}`);
     if (audio.codec_name !== profile.audioCodec || Number(audio.sample_rate) !== profile.audioSampleRate) throw new Error(`expected ${profile.audioCodec} at ${profile.audioSampleRate}Hz, got ${audio.codec_name} at ${audio.sample_rate}Hz`);
   }
-  if (!quiet) console.log(JSON.stringify({ mediaPath, duration, format: probe.format, videoStreams, audioStreams }, null, 2));
-  return { mediaPath, duration, probe };
+  if (!quiet) console.log(JSON.stringify({ mediaPath, profileId, duration, format: probe.format, videoStreams, audioStreams }, null, 2));
+  return { mediaPath, profileId, duration, probe };
 }
 
-function createPreview(mediaArg) {
-  const inspection = inspectMedia(mediaArg, true);
+function createPreview(mediaArg, profileId = "final-delivery") {
+  const inspection = inspectMedia(mediaArg, true, profileId);
   const previewSlug = basename(inspection.mediaPath, extname(inspection.mediaPath)).replace(/[^a-zA-Z0-9_-]+/g, "-");
   const previewDirectory = join(projectRoot, "logs", "previews", previewSlug);
   mkdirSync(previewDirectory, { recursive: true });
@@ -1260,6 +1709,7 @@ function createPreview(mediaArg) {
     "# Preview Report",
     "",
     `- Media: \`${relative(projectRoot, inspection.mediaPath)}\``,
+    `- Profile: \`${inspection.profileId}\``,
     `- Duration: ${inspection.duration.toFixed(3)} seconds`,
     `- Generated: ${new Date().toISOString()}`,
     "",
@@ -1287,11 +1737,11 @@ function createSemanticPreview(runId, mediaArg) {
   if (!runId || !mediaArg) throw new Error("run id and preview media are required; use: npm run semantic:preview -- <run-id> <preview-media>");
   const directory = runDirectory(runId);
   const state = readRunState(runId);
-  if (state.schemaVersion !== 3) throw new Error(`run ${runId} must use state schemaVersion 3 for semantic preview`);
+  if (![3, 4].includes(state.schemaVersion)) throw new Error(`run ${runId} must use state schemaVersion 3 or 4 for semantic preview`);
   const contract = validateTimelineContractForRun(runId, state, directory, true);
   if (!contract || process.exitCode) throw new Error(`run ${runId} timeline contract is not ready for semantic preview`);
-  const inspection = inspectMedia(mediaArg, true);
-  if (Math.abs(inspection.duration - Number(contract.timeline.durationSeconds)) > 0.08) {
+  const inspection = inspectMedia(mediaArg, true, state.schemaVersion === 4 ? "content-lock-review" : "final-delivery");
+  if (Math.abs(inspection.duration - Number(contract.timeline.durationSeconds)) > previewContainerDurationToleranceSeconds) {
     throw new Error(`preview duration ${inspection.duration}s does not match locked timeline ${contract.timeline.durationSeconds}s`);
   }
   const reportPath = join(directory, "semantic-qc.json");
@@ -1323,6 +1773,7 @@ function createSemanticPreview(runId, mediaArg) {
       captionSafeArea: "pending",
       bakedTextOcr: "pending",
       transitionContinuity: "pending",
+      ...(state.stages?.visualDirection ? {visualDirectionMatch: "pending"} : {}),
       sourceAccuracy: "pending",
       notes: ""
     });
@@ -1333,6 +1784,7 @@ function createSemanticPreview(runId, mediaArg) {
     runId,
     status: "pending-review",
     timelineContractRef: `logs/runs/${runId}/timeline-contract.json`,
+    ...(state.stages?.visualDirection ? {visualDirectionRef: `logs/runs/${runId}/visual-direction.json`} : {}),
     preview: {
       path: relative(projectRoot, inspection.mediaPath),
       sha256: sha256File(inspection.mediaPath),
@@ -1353,8 +1805,8 @@ try {
   }
   else if (command === "validate-edit-plan") validateEditPlanCommand(targetArg);
   else if (command === "status") showStatus();
-  else if (command === "inspect") inspectMedia(targetArg);
-  else if (command === "preview") createPreview(targetArg);
+  else if (command === "inspect") inspectMedia(targetArg, false, secondTargetArg || "final-delivery");
+  else if (command === "preview") createPreview(targetArg, secondTargetArg || "final-delivery");
   else if (command === "semantic-preview") createSemanticPreview(targetArg, secondTargetArg);
   else if (command === "validate-delivery") {
     if (!targetArg) throw new Error("run id required; use: npm run validate:delivery -- <run-id>");
@@ -1363,7 +1815,7 @@ try {
     if (state.stages?.deliveryPackaging?.status !== "succeeded") throw new Error(`run ${targetArg} deliveryPackaging is not succeeded`);
   }
   else {
-    console.error("Usage: node scripts/quality-gates.mjs <lint|validate|validate-run|validate-edit-plan|validate-delivery|status|inspect|preview|semantic-preview> [target]");
+    console.error("Usage: node scripts/quality-gates.mjs <lint|validate|validate-run|validate-edit-plan|validate-delivery|status|inspect|preview|semantic-preview> [target] [media-profile]");
     process.exitCode = 2;
   }
 } catch (error) {

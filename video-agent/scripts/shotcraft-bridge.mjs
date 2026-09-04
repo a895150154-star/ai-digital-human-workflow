@@ -160,6 +160,7 @@ function validatePlan(plan, context, { requireRendered = false } = {}) {
 
   let timelineContract = null;
   let timelineSceneMap = new Map();
+  let visualDirectionMap = new Map();
   if (!plan.timelineContractRef) errors.push("timelineContractRef is required");
   else {
     const contractPath = safeProjectPath(plan.timelineContractRef, "timelineContractRef");
@@ -182,6 +183,20 @@ function validatePlan(plan, context, { requireRendered = false } = {}) {
         const absolute = safeProjectPath(media.path, `${label} path`);
         if (!existsSync(absolute)) errors.push(`${label} is missing: ${media.path}`);
         else if (isSha256(media.sha256) && sha256File(absolute) !== media.sha256) errors.push(`${label} hash no longer matches the locked timeline contract`);
+      }
+    }
+  }
+  if (plan.visualDirectionRef) {
+    const visualDirectionPath = safeProjectPath(plan.visualDirectionRef, "visualDirectionRef");
+    if (!existsSync(visualDirectionPath)) errors.push(`visual direction is missing: ${relative(projectRoot, visualDirectionPath)}`);
+    else {
+      const visualDirection = readJson(visualDirectionPath);
+      visualDirectionMap = new Map((visualDirection.shots || []).map((shot) => [shot.id, shot]));
+      if (visualDirection.schemaVersion !== 1 || visualDirection.status !== "ready") errors.push("visual direction must be schemaVersion 1 and ready");
+      if (visualDirection.runId !== plan.runId) errors.push("visual direction runId must match the Shotcraft plan");
+      if (visualDirection.timelineContractRef !== plan.timelineContractRef) errors.push("visual direction and Shotcraft must reference the same timeline contract");
+      if (visualDirection.masterMediaSha256 !== plan.masterMediaSha256 || visualDirection.transcriptSha256 !== plan.transcriptSha256) {
+        errors.push("visual direction and Shotcraft must use the same locked media hashes");
       }
     }
   }
@@ -214,6 +229,18 @@ function validatePlan(plan, context, { requireRendered = false } = {}) {
       if (shot.spokenText !== timelineScene.spokenText) errors.push(`${prefix}: spokenText must match the timeline contract exactly`);
       if (shot.visualClaim !== timelineScene.visualClaim) errors.push(`${prefix}: visualClaim must match the timeline contract exactly`);
       if (shot.forbiddenMisread !== timelineScene.forbiddenMisread) errors.push(`${prefix}: forbiddenMisread must match the timeline contract exactly`);
+    }
+    if (plan.visualDirectionRef) {
+      const directedShot = visualDirectionMap.get(shot.visualDirectionShotId);
+      if (!directedShot) errors.push(`${prefix}: visualDirectionShotId must reference visual-direction.json`);
+      else {
+        if (directedShot.timelineSceneId !== shot.timelineSceneId) errors.push(`${prefix}: visual direction and Shotcraft timelineSceneId must match`);
+        if (directedShot.motionSource !== "video-shotcraft") errors.push(`${prefix}: visual direction motionSource must be video-shotcraft`);
+        if (directedShot.recipe?.card !== shot.card) errors.push(`${prefix}: visual direction recipe.card must match Shotcraft card`);
+        if (start < Number(directedShot.startSeconds) - 0.001 || end > Number(directedShot.endSeconds) + 0.001) {
+          errors.push(`${prefix}: Shotcraft timing must stay inside its visual direction shot`);
+        }
+      }
     }
     for (const field of ["spokenText", "visualClaim", "forbiddenMisread"]) {
       if (!shot[field] || typeof shot[field] !== "string") errors.push(`${prefix}: ${field} is required`);

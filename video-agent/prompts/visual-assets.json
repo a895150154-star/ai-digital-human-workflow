@@ -1,15 +1,22 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "runId": "YYYY-MM-DD_<topic-slug>_vN",
   "sourceStoryboard": "logs/runs/<run-id>/storyboard.md",
   "sourceConfig": "config/media-sources.json",
+  "balanceConfig": "config/visual-balance.json",
+  "balancePreset": "evidence-led-commentary",
   "status": "pending-storyboard",
   "mode": "safe-auto",
   "summary": {
     "sceneCount": 0,
     "selectedAssetCount": 0,
     "fallbackCount": 0,
-    "reviewRequiredCount": 0
+    "reviewRequiredCount": 0,
+    "materialBlockedCount": 0,
+    "realMaterialCoverageRatio": 0,
+    "materialNodeCount": 0,
+    "distinctMaterialFileCount": 0,
+    "maxContinuousRemotionSeconds": 0
   },
   "searchReport": {
     "searchedAt": null,
@@ -23,17 +30,34 @@
     "endSeconds",
     "narration",
     "presentationMode",
+    "sceneRole",
+    "materialRequirement",
+    "searchRequired",
+    "semanticTarget",
+    "queryVariants",
     "visualType",
     "decisionReason",
     "searchQueryEn",
     "searchQueryZh",
     "sourcePriority",
+    "searchAttempts",
     "motionPreset",
     "fallback",
+    "semanticReview",
     "candidates",
     "selectedCandidateId",
     "localAssetPath",
     "status"
   ],
+  "balanceReview": {
+    "status": "pending",
+    "reviewedAt": null,
+    "reviewer": null,
+    "exceptions": [],
+    "overrideApproval": {
+      "approvedAt": null,
+      "approvalScope": null
+    }
+  },
   "scenes": []
 }
